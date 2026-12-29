@@ -64,16 +64,20 @@ def select_cocktail(app, name):
     next(s for s in app.selectbox if "Cocktail" in s.label).select(name).run()
 
 
+def incomplete_warnings(app):
+    return [w.value for w in app.warning if "incompleta" in w.value]
+
+
 def add_cocktail(app, name):
     select_cocktail(app, name)
-    next(b for b in app.button if "Aggiungi Cocktail" in b.label).click().run()
+    next(b for b in app.button if "Aggiungi cocktail" in b.label).click().run()
     assert not app.exception
 
 
 def test_app_adds_complete_cocktail_without_warning(app):
     add_cocktail(app, "Screwdriver")
     assert app.session_state.total_alc_g == pytest.approx(18.9, abs=0.1)
-    assert not app.warning
+    assert not incomplete_warnings(app)
 
 
 def test_app_keeps_warning_until_reset(app):
@@ -82,8 +86,8 @@ def test_app_keeps_warning_until_reset(app):
     assert any("Mimosa" in w.value for w in app.warning)
     assert "stima incompleta" in app.session_state.log[0]
 
-    next(b for b in app.button if "Reset" in b.label).click().run()
-    assert not app.warning
+    next(b for b in app.button if "Azzera" in b.label).click().run()
+    assert not incomplete_warnings(app)
 
 
 @pytest.mark.parametrize(

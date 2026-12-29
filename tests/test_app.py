@@ -1,4 +1,5 @@
 """Prove sull'app vera: il risultato deve seguire sempre i dati attuali."""
+import re
 from pathlib import Path
 
 import pytest
@@ -19,12 +20,13 @@ def app(monkeypatch):
 
 def shown(at):
     assert not at.exception
-    return next(h.value for h in at.header if h.value.startswith("Tasso stimato"))
+    sign = next(m.value for m in at.markdown if "sn-value" in m.value)
+    return re.search(r'sn-value">([\d,]+)', sign).group(1)
 
 
 def expected(at, weight=70, gender="Maschio", hours=0.0):
     bac = estimate_bac(at.session_state.total_alc_g, weight, gender, hours)
-    return f"Tasso stimato: {bac:.2f} g/L"
+    return f"{bac:.2f}".replace(".", ",")
 
 
 def click(at, text):
@@ -37,8 +39,8 @@ def widget(widgets, text):
 
 
 def add_drink(at):
-    widget(at.selectbox, "Cocktail").select("Negroni")
-    return click(at, "Aggiungi Cocktail")
+    widget(at.selectbox, "Cocktail").select("Negroni").run()
+    return click(at, "Aggiungi cocktail")
 
 
 def test_result_follows_every_input(app):
@@ -64,8 +66,8 @@ def test_result_follows_every_input(app):
 def test_reset_clears_result(app):
     add_drink(app)
     widget(app.slider, "Ore").set_value(3.0).run()
-    click(app, "Reset")
-    assert shown(app) == "Tasso stimato: 0.00 g/L"
+    click(app, "Azzera")
+    assert shown(app) == "0,00"
     assert widget(app.slider, "Ore").value == 0
     assert any("Nessun alcol" in i.value for i in app.info)
 
@@ -74,8 +76,8 @@ def test_food_does_not_lower_result(app):
     add_drink(app)
     before = shown(app)
     food = widget(app.selectbox, "Cibo")
-    food.select(food.options[1])
-    click(app, "Aggiungi Cibo")
+    food.select(food.options[0]).run()
+    click(app, "Aggiungi cibo")
     assert any(e.startswith("Cibo:") for e in app.session_state.log)
     assert shown(app) == before
 
@@ -91,3 +93,19 @@ def test_zero_limit_driver(app):
 
 def test_estimate_notice_always_visible(app):
     assert any("non usarla per decidere se guidare" in w.value for w in app.warning)
+
+
+def test_incomplete_estimate_shown_with_result(app):
+    widget(app.selectbox, "Cocktail").select("Mimosa").run()
+    click(app, "Aggiungi cocktail")
+    widget(app.selectbox, "Cocktail").select("Negroni").run()
+    assert any("Stima incompleta" in w.value and "Mimosa" in w.value for w in app.warning)
+
+
+def test_drink_name_cannot_inject_html(app):
+    radio = app.radio[0]
+    radio.set_value(next(o for o in radio.options if "Personalizzato" in o)).run()
+    app.text_input[0].set_value("<img src=x>")
+    click(app, "Aggiungi bevanda")
+    history = next(m.value for m in app.markdown if "sn-log" in m.value)
+    assert "&lt;img" in history and "<img" not in history

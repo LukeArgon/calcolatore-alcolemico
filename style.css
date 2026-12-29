@@ -1,0 +1,109 @@
+/* Aspetto di SafeNight: asfalto di notte e segnaletica stradale italiana.
+   Il giallo segnala prudenza e il rosso il superamento del limite. Il verde non
+   si usa mai: nessuna stima deve sembrare un via libera. */
+:root {
+  --sign: #0b4aa2;
+  --white: #ffffff;
+  --amber: #ffb81c;
+  --red: #d3202a;
+  --panel: #1c2026;
+  --line: #434b56;
+}
+
+.stMainBlockContainer { max-width: 1080px; padding: 1.5rem 1.25rem 4rem; }
+.stMainBlockContainer h1 { font-size: 1.5rem; font-weight: 800; padding: 0; }
+.stMainBlockContainer h2 { font-size: 1.25rem; font-weight: 800; padding: 0; }
+[data-testid="stHeader"] { background: transparent; }
+
+/* Streamlit toglie 1rem sotto ogni testo: titoli e HTML nostro si attaccherebbero */
+.stMarkdown [data-testid="stMarkdownContainer"]:has(.sn-sign, .sn-log) { margin-bottom: 0; }
+.stHeading { margin-bottom: 0.5rem; }
+.stColumn .stHeading:not(:first-child) { margin-top: 1rem; }
+[data-testid="stCaptionContainer"] { color: #b9c1cb; opacity: 1; }
+[data-testid="stCaptionContainer"] p { color: inherit; opacity: 1; }
+
+/* Cartello del risultato */
+.sn-sign {
+  background: var(--sign); color: var(--white);
+  border-radius: 18px; padding: 1.4rem 1.4rem 1.2rem;
+  box-shadow: inset 0 0 0 5px var(--sign), inset 0 0 0 8px var(--white);
+}
+.sn-sign-top { display: flex; justify-content: space-between; gap: 1rem; }
+.sn-label { font-size: 1.05rem; font-weight: 700; }
+.sn-value {
+  font-size: clamp(4rem, 21vw, 5.5rem); font-weight: 800; line-height: 1;
+  font-variant-numeric: tabular-nums; letter-spacing: -0.03em; white-space: nowrap;
+  margin-top: 0.35rem;
+}
+.sn-value small { font-size: 1.25rem; font-weight: 700; letter-spacing: 0; margin-left: -0.6rem; }
+.sn-limit { width: 5rem; flex: none; text-align: center; font-size: 0.85rem; font-weight: 600; line-height: 1.2; }
+.sn-roundel {
+  width: 4.75rem; height: 4.75rem; margin: 0 auto 0.4rem; border-radius: 50%;
+  background: var(--white); color: #111; border: 0.62rem solid var(--red);
+  display: grid; place-items: center; padding-top: 0.2rem;
+  font-size: 1.75rem; font-weight: 800; line-height: 1; letter-spacing: -0.03em;
+}
+.sn-scale { margin: 1rem 0 0.8rem; }
+.sn-track {
+  position: relative; height: 12px; border-radius: 6px;
+  background: linear-gradient(90deg, var(--amber) var(--limit), var(--red) var(--limit));
+  box-shadow: 0 0 0 2px var(--white);
+}
+.sn-track i {
+  position: absolute; top: -7px; left: clamp(3px, var(--rate), calc(100% - 3px));
+  width: 8px; height: 26px; margin-left: -4px; border-radius: 4px;
+  background: var(--white); box-shadow: 0 0 0 3px #111;
+}
+.sn-ticks { position: relative; height: 1.2rem; margin-top: 0.6rem; font-size: 0.85rem; font-weight: 600; }
+.sn-ticks span { position: absolute; transform: translateX(-50%); }
+.sn-ticks span:first-child { transform: none; }
+.sn-ticks span:last-child { transform: translateX(-100%); }
+.sn-profile { font-size: 0.95rem; line-height: 1.4; }
+.stMarkdown .sn-profile a { color: var(--white); font-weight: 700; text-decoration: underline; }
+
+/* Avvisi: pieni e leggibili, come pannelli integrativi */
+[data-testid="stAlertContainer"] { border-radius: 10px; padding: 0.85rem 1rem; }
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentWarning"]) { background: var(--amber); color: #17130a; }
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]) { background: var(--red); color: var(--white); }
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]) { background: #2a313a; color: #f4f6f8; }
+[data-testid="stAlertContainer"] :is(p, span, strong) { color: inherit; }
+.st-key-esito [data-testid="stAlertContainer"] p { font-size: 1.1rem; font-weight: 700; line-height: 1.35; }
+
+/* Contatori: quattro in riga anche sul telefono */
+.st-key-contatori { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; }
+.st-key-contatori > * { width: auto; min-width: 0; padding-left: 0.75rem; border-left: 1px solid var(--line); }
+.st-key-contatori > :first-child { padding-left: 0; border-left: 0; }
+.st-key-contatori [data-testid="stMetricValue"] { font-size: 1.6rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.st-key-contatori [data-testid="stMetricLabel"] p { font-size: 0.9rem; }
+
+/* Pannelli e comandi, con bersagli comodi per il pollice */
+.st-key-consumi, .st-key-acqua, .st-key-profilo_dati { background: var(--panel); border-radius: 14px; padding: 1.1rem; }
+.stButton button { min-height: 3rem; font-weight: 700; }
+.stButton button[kind="primary"] { background: var(--sign); border-color: #5f97e8; color: var(--white); }
+.stButton button[kind="primary"]:hover { background: #1259bd; }
+.stTabs [data-baseweb="tab"], .stTabs [role="tab"] { min-height: 2.9rem; }
+.stTabs [role="tab"] p { font-size: 1rem; font-weight: 700; }
+
+.st-key-tipo_bevanda [role="radiogroup"] { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; width: 100%; }
+.st-key-tipo_bevanda [data-testid="stRadioOption"] {
+  display: flex; width: 100%; min-height: 3rem; margin: 0; padding: 0 0.75rem; align-items: center;
+  border: 1px solid var(--line); border-radius: 10px;
+}
+.st-key-tipo_bevanda [data-testid="stRadioOption"]:has(input:checked) { background: var(--sign); border-color: var(--white); }
+.st-key-tipo_bevanda, .st-key-tipo_bevanda .stRadio { width: 100%; }
+
+.sn-log { list-style: none; margin: 0; padding: 0; }
+.stMarkdown .sn-log li { margin: 0; padding: 0.65rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.stMarkdown .sn-log li:first-child { border-top: 0; }
+
+@media (max-width: 640px) {
+  .st-key-tipo_bevanda [data-testid="stRadioOption"] { padding: 0 0.5rem; }
+  .st-key-tipo_bevanda [data-testid="stRadioOption"] p { font-size: 0.95rem; white-space: nowrap; }
+  .stColumn:has(.st-key-risultato) { margin-bottom: -1rem; }
+}
+@media (min-width: 800px) {
+  .stMainBlockContainer { padding-top: 2.5rem; }
+  .stMainBlockContainer h1 { font-size: 1.9rem; }
+  /* Il risultato resta visibile mentre si registrano i consumi */
+  .stColumn:has(.st-key-risultato) { position: sticky; top: 1.5rem; align-self: flex-start; }
+}

@@ -32,7 +32,7 @@ def campo(at, etichetta):
 
 
 def aggiungi(at):
-    next(b for b in at.button if b.label == "➕ Aggiungi Bevanda").click().run()
+    next(b for b in at.button if b.label == "Aggiungi bevanda").click().run()
     assert not at.exception
 
 
@@ -58,7 +58,7 @@ def test_valori_modificati_si_sommano(app):
     assert app.session_state.total_alc_g == pytest.approx(2 * 500 * 0.08 * 0.789)
     assert app.session_state.num_drinks == 2
     assert app.metric[0].value == "2"
-    assert app.metric[1].value == "63.1"
+    assert app.metric[1].value == "63,1"
 
 
 def test_drink_personalizzato(app):
