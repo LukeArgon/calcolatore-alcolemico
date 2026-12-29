@@ -3,8 +3,19 @@ import pandas as pd
 import glob
 import os
 
+from alcohol import grams_of_alcohol
+
 # --- CONFIGURAZIONE PAGINA ---
 st.set_page_config(page_title="SafeNight: Alcol & Idratazione", page_icon="🛡️", layout="wide")
+
+# --- BEVANDE RAPIDE: (ml, gradazione %) predefiniti, modificabili dall'utente ---
+CUSTOM_DRINK = "✏️ Personalizzato"
+QUICK_DRINKS = {
+    "🍺 Birra": (330, 5.0),
+    "🍷 Vino": (125, 12.0),
+    "🥃 Superalcolico": (40, 40.0),
+    CUSTOM_DRINK: (200, 10.0),
+}
 
 # --- CARICAMENTO DATI ---
 @st.cache_data
@@ -81,6 +92,26 @@ with col_left:
                 st.session_state.num_drinks += 1
                 st.session_state.log.append(f"Drink: {selected_drink} (+{calc_g:.1f}g)")
                 st.rerun()
+
+    # Birra, vino, superalcolico o drink personalizzato
+    st.write("---")
+    drink_type = st.radio("Inserimento rapido:", list(QUICK_DRINKS), horizontal=True)
+    default_ml, default_abv = QUICK_DRINKS[drink_type]
+    drink_label = drink_type.split(" ", 1)[1]
+    if drink_type == CUSTOM_DRINK:
+        custom_name = st.text_input("Nome del drink (facoltativo):", max_chars=40)
+        # Senza ":" il nome non può essere scambiato per una voce "Cibo:" della cronologia
+        drink_label = custom_name.replace(":", " ").strip() or drink_label
+    c_ml, c_abv = st.columns(2)
+    # Una chiave per tipo: cambiando bevanda tornano i suoi valori predefiniti
+    drink_ml = c_ml.number_input("Quantità (ml)", 1, 2000, default_ml, step=5, key=f"ml_{drink_type}")
+    drink_abv = c_abv.number_input("Gradazione (% vol)", 0.1, 100.0, default_abv, step=0.5, format="%.1f", key=f"abv_{drink_type}")
+    if st.button("➕ Aggiungi Bevanda"):
+        drink_g = grams_of_alcohol(drink_ml, drink_abv / 100)
+        st.session_state.total_alc_g += drink_g
+        st.session_state.num_drinks += 1
+        st.session_state.log.append(f"Drink: {drink_label} {drink_ml} ml, {drink_abv:.1f}% (+{drink_g:.1f}g)")
+        st.rerun()
 
     # Cibo dal Database
     st.write("---")
