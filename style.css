@@ -84,12 +84,15 @@
 .stTabs [data-baseweb="tab"], .stTabs [role="tab"] { min-height: 2.9rem; }
 .stTabs [role="tab"] p { font-size: 1rem; font-weight: 700; }
 
-.st-key-tipo_bevanda [role="radiogroup"] { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; width: 100%; }
+.st-key-tipo_bevanda [role="radiogroup"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; width: 100%; }
 .st-key-tipo_bevanda [data-testid="stRadioOption"] {
   display: flex; width: 100%; min-height: 3rem; margin: 0; padding: 0 0.75rem; align-items: center;
   border: 1px solid var(--line); border-radius: 10px;
 }
 .st-key-tipo_bevanda [data-testid="stRadioOption"]:has(input:checked) { background: var(--sign); border-color: var(--white); }
+/* La scelta si vede dal riquadro pieno: il pallino toglierebbe spazio al nome */
+.st-key-tipo_bevanda [data-testid="stRadioOption"] > div > div:not([data-testid]) { display: none; }
+.st-key-tipo_bevanda [data-testid="stRadioOption"]:has(input:focus-visible) { outline: 3px solid var(--amber); outline-offset: 2px; }
 .st-key-tipo_bevanda, .st-key-tipo_bevanda .stRadio { width: 100%; }
 
 .sn-log { list-style: none; margin: 0; padding: 0; }
@@ -97,8 +100,6 @@
 .stMarkdown .sn-log li:first-child { border-top: 0; }
 
 @media (max-width: 640px) {
-  .st-key-tipo_bevanda [data-testid="stRadioOption"] { padding: 0 0.5rem; }
-  .st-key-tipo_bevanda [data-testid="stRadioOption"] p { font-size: 0.95rem; white-space: nowrap; }
   .stColumn:has(.st-key-risultato) { margin-bottom: -1rem; }
 }
 @media (min-width: 800px) {
