@@ -244,10 +244,10 @@
     return testo.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   }
 
-  var ricerca = null; // { nomi, scegli }
+  var ricerca = null; // { nomi, testi, scegli }
 
-  function apriRicerca(titolo, nomi, scegli) {
-    ricerca = { nomi: nomi, scegli: scegli };
+  function apriRicerca(titolo, nomi, testi, scegli) {
+    ricerca = { nomi: nomi, testi: testi, scegli: scegli };
     $("ricerca-titolo").textContent = titolo;
     $("ricerca-testo").value = "";
     filtra();
@@ -259,9 +259,8 @@
   function filtra() {
     var parole = semplifica($("ricerca-testo").value).split(/\s+/).filter(Boolean);
     var trovati = [];
-    ricerca.nomi.forEach(function (nome, i) {
-      var semplice = semplifica(nome);
-      if (parole.every(function (p) { return semplice.indexOf(p) >= 0; })) trovati.push(i);
+    ricerca.testi.forEach(function (testo, i) {
+      if (parole.every(function (p) { return testo.indexOf(p) >= 0; })) trovati.push(i);
     });
     $("ricerca-elenco").replaceChildren.apply($("ricerca-elenco"), trovati.slice(0, MAX_RISULTATI).map(function (i) {
       var voce = crea("li");
@@ -281,7 +280,10 @@
   $("ricerca-testo").addEventListener("input", filtra);
   $("ricerca-chiudi").addEventListener("click", function () { $("ricerca").close(); });
 
-  function tendina(id, vuoto, titolo, nomi, alCambio) {
+  /** `voci` sono coppie [nome italiano, nome inglese]: si mostra il primo, si cerca in entrambi. */
+  function tendina(id, vuoto, titolo, voci, alCambio) {
+    var nomi = voci.map(function (v) { return v[0]; });
+    var testi = voci.map(function (v) { return semplifica(v[0] + " " + v[1]); });
     var bottone = $(id);
     var freccia = '<svg aria-hidden="true"><use href="#i-giu"/></svg>';
     function imposta(indice) {
@@ -290,12 +292,12 @@
       bottone.insertAdjacentHTML("beforeend", freccia);
       alCambio(indice);
     }
-    bottone.addEventListener("click", function () { apriRicerca(titolo, nomi, imposta); });
+    bottone.addEventListener("click", function () { apriRicerca(titolo, nomi, testi, imposta); });
     imposta(null);
   }
 
   var cocktailScelto = null;
-  tendina("scegli-cocktail", "Cerca un cocktail", "Cerca un cocktail", DATI.cocktail.map(function (c) { return c[0]; }), function (i) {
+  tendina("scegli-cocktail", "Cerca un cocktail", "Cerca un cocktail", DATI.cocktail.map(function (c) { return [c[0], c[3]]; }), function (i) {
     cocktailScelto = i === null ? null : DATI.cocktail[i];
     $("aggiungi-cocktail").disabled = !cocktailScelto;
     mostra($("avviso-cocktail"), cocktailScelto && cocktailScelto[2].length
@@ -309,7 +311,7 @@
 
   var ciboScelto = null;
   tendina("scegli-cibo", "Cerca un cibo", "Cerca un cibo", DATI.cibi, function (i) {
-    ciboScelto = i === null ? null : DATI.cibi[i];
+    ciboScelto = i === null ? null : DATI.cibi[i][0];
     $("aggiungi-cibo").disabled = !ciboScelto;
   });
   $("aggiungi-cibo").addEventListener("click", function () { aggiungiEvento("Cibo: " + ciboScelto); });
