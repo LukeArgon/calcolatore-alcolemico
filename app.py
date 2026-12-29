@@ -1,9 +1,8 @@
+from alcohol import grams_of_alcohol
 import streamlit as st
 import pandas as pd
 import glob
 import os
-
-from alcohol import grams_of_alcohol
 
 # --- CONFIGURAZIONE PAGINA ---
 st.set_page_config(page_title="SafeNight: Alcol & Idratazione", page_icon="🛡️", layout="wide")
