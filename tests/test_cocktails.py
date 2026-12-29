@@ -84,3 +84,12 @@ def test_app_keeps_warning_until_reset(app):
 
     next(b for b in app.button if "Reset" in b.label).click().run()
     assert not app.warning
+
+
+@pytest.mark.parametrize(
+    "name", ["Coffee Liqueur", "Erin Cream", "Anis", "Anisette", "Kummel", "St. Germain", "Sherry Cream"]
+)
+def test_liqueurs_are_marked_alcoholic(name):
+    rows = DATA[DATA["strIngredients"] == name]
+    assert not rows.empty
+    assert rows["Alc_type"].notna().all()
