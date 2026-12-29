@@ -1,0 +1,28 @@
+# Colori e carattere si ispirano alla segnaletica stradale italiana.
+# Il cartello del risultato e gli altri dettagli sono in style.css.
+[server]
+enableStaticServing = true
+
+[client]
+toolbarMode = "minimal"
+
+[theme]
+base = "dark"
+primaryColor = "#7FB2FF"
+backgroundColor = "#14171B"
+secondaryBackgroundColor = "#23282F"
+textColor = "#F4F6F8"
+borderColor = "#434B56"
+linkColor = "#9CC4FF"
+redColor = "#D3202A"
+yellowColor = "#FFB81C"
+font = "Overpass, sans-serif"
+headingFont = "Overpass, sans-serif"
+baseRadius = "10px"
+showWidgetBorder = true
+
+[[theme.fontFaces]]
+family = "Overpass"
+url = "app/static/overpass.woff2"
+weight = "100 900"
+style = "normal"
