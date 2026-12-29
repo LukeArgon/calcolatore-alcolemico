@@ -16,6 +16,7 @@ from alcohol import grams_of_alcohol
 from bac import ZERO_LIMIT_CATEGORIES, assess, estimate_bac, legal_limit
 from cocktails import estimate_cocktail
 from drinks import day_label, resolve_time
+from nomi import cocktail_name, ingredient_names
 from ui import number
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -49,10 +50,11 @@ def utc(milliseconds):
 def test_every_cocktail_matches():
     data = pd.read_csv(ROOT / "data_cocktails.csv")
     shown = json.loads(GENERATED.read_text(encoding="utf-8").removeprefix("var DATI = ").rstrip(";\n"))["cocktail"]
-    assert [name for name, _, _ in shown] == sorted(data["strDrink"].unique())
-    for name, grams, missing in shown:
-        assert (grams, missing) == tuple(estimate_cocktail(data[data["strDrink"] == name]))
-    assert any(missing for _, _, missing in shown)
+    assert sorted(english for *_, english in shown) == sorted(data["strDrink"].unique())
+    for name, grams, missing, english in shown:
+        estimate = estimate_cocktail(data[data["strDrink"] == english])
+        assert (name, grams, missing) == (cocktail_name(english), estimate.grams, ingredient_names(estimate.missing))
+    assert any(missing for _, _, missing, _ in shown)
 
 
 def test_bac_matches_on_random_evenings():
