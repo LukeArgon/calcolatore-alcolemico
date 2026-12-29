@@ -71,7 +71,9 @@ public class MainActivity extends Activity {
                 .setDesiredBarcodeFormats(ScanOptions.EAN_13, ScanOptions.EAN_8, ScanOptions.UPC_A)
                 .setPrompt("Inquadra il codice a barre. Per uscire torna indietro.")
                 .setOrientationLocked(false)
-                .setBeepEnabled(false);
+                .setBeepEnabled(false)
+                // Senza permesso si torna alla pagina, che spiega come continuare
+                .addExtra(Intents.Scan.SHOW_MISSING_CAMERA_PERMISSION_DIALOG, false);
         runOnUiThread(() -> startActivityForResult(opzioni.createScanIntent(this), SCANSIONE));
     }
 

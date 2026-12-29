@@ -144,10 +144,17 @@ def main(apk, folder):
         # Con il permesso si apre la fotocamera, e Indietro torna all'app
         tap("Scansiona il codice a barre")
         tap_system_button("permission_allow_foreground_only_button")
-        wait_for("Inquadra il codice a barre")
-        time.sleep(3)
+        time.sleep(8)
         screenshot("8-fotocamera")
-        adb("shell", "input", "keyevent", "BACK")
+        texts = [label(n) for n in nodes() if label(n)]
+        if any("Inquadra il codice a barre" in t for t in texts):
+            print("Fotocamera aperta, codice non inquadrato")
+            adb("shell", "input", "keyevent", "BACK")
+        else:
+            # Il codice sul muro è quello confermato sopra: l'app se lo ricorda
+            print("Codice letto dalla fotocamera")
+            wait_for("Sono i dati che hai confermato l'ultima volta")
+            tap("Chiudi", exact=True)
         wait_for("Scansiona il codice a barre")
     except BaseException:
         screenshot("errore")
