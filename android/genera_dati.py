@@ -62,6 +62,8 @@ if __name__ == "__main__":
     content = data()
     text = json.dumps(content, ensure_ascii=False, allow_nan=False)
     (OUT / "dati.js").write_text(f"var DATI = {text};\n", encoding="utf-8")
+    products = (ROOT / "android/prodotti.tsv").read_text(encoding="utf-8")
+    (OUT / "prodotti.js").write_text(f"var PRODOTTI = {json.dumps(chr(10) + products, ensure_ascii=False)};\n", encoding="utf-8")
     for name in ("overpass.woff2", "overpass-LICENSE.txt"):
         shutil.copy(ROOT / "static" / name, OUT / name)
-    print(f"{len(content['cocktail'])} cocktail, {len(content['cibi'])} cibi")
+    print(f"{len(content['cocktail'])} cocktail, {len(content['cibi'])} cibi, {products.count(chr(10))} prodotti")

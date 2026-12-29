@@ -52,6 +52,19 @@ def tap(text, **kwargs):
     time.sleep(1)
 
 
+def tap_system_button(name):
+    """Tocca un pulsante di Android dal suo id: il testo dipende dalla lingua del telefono."""
+    for _ in range(20):
+        for node in nodes():
+            if node.get("resource-id", "").endswith(f":id/{name}"):
+                x1, y1, x2, y2 = map(int, re.findall(r"-?\d+", node.get("bounds")))
+                adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+                time.sleep(1)
+                return
+        time.sleep(1)
+    raise AssertionError(f"pulsante {name} non trovato")
+
+
 def swipe_down():
     adb("shell", "input", "swipe", "500", "1600", "500", "600", "600")
     time.sleep(1)
@@ -111,6 +124,31 @@ def main(apk, folder):
             adb("shell", "input", "keyevent", "BACK")
             time.sleep(1)
         wait_for("Aggiungi cocktail", exact=True)
+
+        # Codice a barre: fotocamera negata, poi codice scritto a mano, senza internet
+        permissions = adb("shell", "dumpsys", "package", APP).decode()
+        assert "android.permission.INTERNET" not in permissions, "l'app non deve usare internet"
+        tap("Bevanda", exact=True)
+        tap("Scansiona il codice a barre")
+        tap_system_button("permission_deny_button")
+        wait_for("Non posso usare la fotocamera")
+        screenshot("6-fotocamera-negata")
+        tap("Codice a barre", exact=True)
+        adb("shell", "input", "text", "8001435500013")
+        adb("shell", "input", "keyevent", "ENTER")
+        wait_for("Prodotto trovato")
+        screenshot("7-prodotto")
+        tap("Conferma e aggiungi", exact=True)
+        wait_for("Aggiungi bevanda", exact=True)
+
+        # Con il permesso si apre la fotocamera, e Indietro torna all'app
+        tap("Scansiona il codice a barre")
+        tap_system_button("permission_allow_foreground_only_button")
+        wait_for("Inquadra il codice a barre")
+        time.sleep(3)
+        screenshot("8-fotocamera")
+        adb("shell", "input", "keyevent", "BACK")
+        wait_for("Scansiona il codice a barre")
     except BaseException:
         screenshot("errore")
         print(adb("logcat", "-d", "-t", "300", "*:W").decode(errors="replace"))

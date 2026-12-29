@@ -23,6 +23,13 @@ android {
     // La firma si applica dopo, in android/firma/firma.sh
 }
 
+dependencies {
+    // Legge i codici a barre sul telefono, senza internet e senza inviare immagini
+    implementation "com.journeyapps:zxing-android-embedded:4.3.0"
+    // Serve a zxing-android-embedded per chiedere il permesso della fotocamera
+    implementation "androidx.core:core:1.16.0"
+}
+
 // Senza i dati generati l'app si aprirebbe vuota
 tasks.named("preBuild") {
     doFirst {
