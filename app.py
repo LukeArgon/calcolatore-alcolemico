@@ -3,6 +3,8 @@ import pandas as pd
 import glob
 import os
 
+from cocktails import estimate_cocktail
+
 # --- CONFIGURAZIONE PAGINA ---
 st.set_page_config(page_title="SafeNight: Alcol & Idratazione", page_icon="🛡️", layout="wide")
 
@@ -38,6 +40,7 @@ if 'num_drinks' not in st.session_state: st.session_state.num_drinks = 0
 if 'water_glasses' not in st.session_state: st.session_state.water_glasses = 0
 if 'pee_events' not in st.session_state: st.session_state.pee_events = 0
 if 'log' not in st.session_state: st.session_state.log = []
+if 'incomplete_cocktails' not in st.session_state: st.session_state.incomplete_cocktails = []
 
 # --- SIDEBAR: PROFILO & RESET ---
 with st.sidebar:
@@ -51,6 +54,7 @@ with st.sidebar:
         st.session_state.water_glasses = 0
         st.session_state.pee_events = 0
         st.session_state.log = []
+        st.session_state.incomplete_cocktails = []
         st.rerun()
 
 # --- HEADER: METRICHE IN TEMPO REALE ---
@@ -73,14 +77,28 @@ with col_left:
     if not db_cocktails.empty:
         drink_names = sorted(db_cocktails['strDrink'].unique().tolist())
         selected_drink = st.selectbox("Seleziona Cocktail (Database):", [""] + drink_names)
+        if selected_drink != "":
+            estimate = estimate_cocktail(db_cocktails[db_cocktails['strDrink'] == selected_drink])
+            if not estimate.is_complete:
+                st.warning(
+                    f"⚠️ Stima incompleta per {selected_drink}: manca la quantità in ml di "
+                    f"{', '.join(estimate.missing)}. L'alcol reale è superiore ai {estimate.grams:.1f} g calcolati."
+                )
         if st.button("➕ Aggiungi Cocktail"):
             if selected_drink != "":
-                ingredients = db_cocktails[db_cocktails['strDrink'] == selected_drink]
-                calc_g = (pd.to_numeric(ingredients['Value_ml'], errors='coerce').sum()) * 0.12 * 0.8 # Stima media
-                st.session_state.total_alc_g += calc_g
+                entry = f"Drink: {selected_drink} (+{estimate.grams:.1f}g)"
+                if not estimate.is_complete:
+                    entry += f" ⚠️ stima incompleta, non conteggiati: {', '.join(estimate.missing)}"
+                    st.session_state.incomplete_cocktails.append(selected_drink)
+                st.session_state.total_alc_g += estimate.grams
                 st.session_state.num_drinks += 1
-                st.session_state.log.append(f"Drink: {selected_drink} (+{calc_g:.1f}g)")
+                st.session_state.log.append(entry)
                 st.rerun()
+        if st.session_state.incomplete_cocktails:
+            st.warning(
+                "⚠️ Il totale di alcol e il tasso sono sottostimati: quantità mancanti in "
+                f"{', '.join(dict.fromkeys(st.session_state.incomplete_cocktails))}."
+            )
 
     # Cibo dal Database
     st.write("---")
