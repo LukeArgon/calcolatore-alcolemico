@@ -3,6 +3,8 @@ import pandas as pd
 import glob
 import os
 
+from bac import ZERO_LIMIT_CATEGORIES, assess, estimate_bac, legal_limit
+
 # --- CONFIGURAZIONE PAGINA ---
 st.set_page_config(page_title="SafeNight: Alcol & Idratazione", page_icon="🛡️", layout="wide")
 
@@ -44,6 +46,12 @@ with st.sidebar:
     st.header("👤 Profilo Utente")
     weight = st.number_input("Peso (kg)", 40, 150, 70)
     gender = st.selectbox("Sesso", ["Maschio", "Femmina"])
+    zero_limit_reasons = st.multiselect(
+        "Limite zero: quali ti riguardano?",
+        ZERO_LIMIT_CATEGORIES,
+        placeholder="Nessuna",
+        help="Per queste categorie la legge vieta di guidare dopo aver bevuto qualsiasi quantità di alcol.",
+    )
     st.divider()
     if st.button("🗑️ Reset Totale Sessione"):
         st.session_state.total_alc_g = 0.0
@@ -51,6 +59,7 @@ with st.sidebar:
         st.session_state.water_glasses = 0
         st.session_state.pee_events = 0
         st.session_state.log = []
+        st.session_state.pop("hours", None)
         st.rerun()
 
 # --- HEADER: METRICHE IN TEMPO REALE ---
@@ -118,34 +127,43 @@ with col_right:
 st.divider()
 st.subheader("📊 Calcolo Tasso Alcolemico (Widmark)")
 
+st.warning(
+    "⚠️ **È solo una stima: non usarla per decidere se guidare.** "
+    "Il tasso reale può essere più alto. Se hai bevuto, non guidare."
+)
+
+# Ricalcolato a ogni interazione: il risultato segue sempre i dati attuali.
 col_res1, col_res2 = st.columns(2)
 with col_res1:
-    hours = st.slider("Ore passate dal primo drink:", 0.0, 12.0, 1.0)
-    if st.button("🚀 CALCOLA RISULTATO", type="primary"):
-        r = 0.68 if gender == "Maschio" else 0.55
-        # Bonus cibo
-        if any("Cibo:" in entry for entry in st.session_state.log):
-            r += 0.1
-        
-        bac = (st.session_state.total_alc_g / (weight * r)) - (0.15 * hours)
-        bac = max(0.0, bac)
-        
-        st.session_state.current_bac = bac
-        
+    hours = st.slider("Ore passate dal primo drink:", 0.0, 12.0, 0.0, key="hours")
+    st.caption(
+        "Formula di Widmark con valori medi. Non considera il cibo, perché il suo effetto "
+        "non è prevedibile. Se tra un drink e l'altro è passato molto tempo, "
+        "la stima può essere troppo bassa."
+    )
+
 with col_res2:
-    if 'current_bac' in st.session_state:
-        bac = st.session_state.current_bac
-        st.header(f"Tasso: {bac:.2f} g/L")
-        if bac >= 0.5:
-            st.error("🚨 SOPRA IL LIMITE LEGALE. Non guidare!")
-        elif bac > 0:
-            st.warning("⚠️ Sotto il limite, ma riflessi alterati.")
-        else:
-            st.success("✅ Tasso zero.")
-            
-        # Suggerimento Idratazione
-        if st.session_state.water_glasses < st.session_state.num_drinks:
-            st.info("💡 Consiglio: Bevi almeno un bicchiere d'acqua per ogni drink per evitare la disidratazione.")
+    alcohol_g = st.session_state.total_alc_g
+    limit = legal_limit(zero_limit_reasons)
+    bac = estimate_bac(alcohol_g, weight, gender, hours)
+    outcome = assess(bac, alcohol_g, limit)
+
+    st.header(f"Tasso stimato: {bac:.2f} g/L")
+    st.caption(f"Limite di legge per te: {limit:.1f} g/L")
+    if outcome == "no_alcohol":
+        st.info("Nessun alcol registrato.")
+    elif outcome == "zero_limit":
+        st.error("🚨 Per te il limite è zero e hai bevuto. Non guidare!")
+    elif outcome == "over":
+        st.error("🚨 Stima SOPRA IL LIMITE LEGALE. Non guidare!")
+    elif outcome == "under":
+        st.warning("⚠️ Stima sotto il limite, ma il tasso reale può superarlo e i riflessi sono alterati.")
+    else:
+        st.warning("⚠️ Stima pari a zero, ma potresti avere ancora alcol nel sangue.")
+
+    # Suggerimento Idratazione
+    if st.session_state.water_glasses < st.session_state.num_drinks:
+        st.info("💡 Consiglio: Bevi almeno un bicchiere d'acqua per ogni drink per evitare la disidratazione.")
 
 # Registro attività
 with st.expander("📝 Vedi Cronologia Attività"):
