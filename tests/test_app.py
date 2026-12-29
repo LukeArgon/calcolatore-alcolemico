@@ -1,12 +1,16 @@
 """Prove sull'app vera: il risultato deve seguire sempre i dati attuali."""
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pytest
 from streamlit.testing.v1 import AppTest
 
 from bac import ZERO_LIMIT_CATEGORIES, estimate_bac
+from drinks import Drink
 
 ROOT = Path(__file__).parent.parent
+ROME = ZoneInfo("Europe/Rome")  # fuso usato quando il browser non lo comunica
 
 
 @pytest.fixture
@@ -22,9 +26,17 @@ def shown(at):
     return next(h.value for h in at.header if h.value.startswith("Tasso stimato"))
 
 
-def expected(at, weight=70, gender="Maschio", hours=0.0):
-    bac = estimate_bac(at.session_state.total_alc_g, weight, gender, hours)
-    return f"Tasso stimato: {bac:.2f} g/L"
+def expected(at, weight=70, gender="Maschio"):
+    doses = [(d.at, d.grams) for d in at.session_state.drinks]
+    return f"Tasso stimato: {estimate_bac(doses, weight, gender, datetime.now(timezone.utc)):.2f} g/L"
+
+
+def move_back(at, index, **delta):
+    """Corregge l'ora del drink come farebbe l'utente, scrivendo solo HH:MM."""
+    drink = at.session_state.drinks[index]
+    clock = (drink.at - timedelta(**delta)).astimezone(ROME).time().replace(second=0, microsecond=0)
+    at.time_input(key=f"time_{drink.id}").set_value(clock).run()
+    assert not at.exception
 
 
 def click(at, text):
@@ -57,16 +69,17 @@ def test_result_follows_every_input(app):
     check(weight=50)
     widget(app.selectbox, "Sesso").select("Femmina").run()
     check(weight=50, gender="Femmina")
-    widget(app.slider, "Ore").set_value(1.0).run()
-    check(weight=50, gender="Femmina", hours=1.0)
+    move_back(app, 0, hours=3)
+    check(weight=50, gender="Femmina")
+    click(app, "✕")
+    check(weight=50, gender="Femmina")
 
 
 def test_reset_clears_result(app):
     add_drink(app)
-    widget(app.slider, "Ore").set_value(3.0).run()
     click(app, "Reset")
     assert shown(app) == "Tasso stimato: 0.00 g/L"
-    assert widget(app.slider, "Ore").value == 0
+    assert not app.time_input
     assert any("Nessun alcol" in i.value for i in app.info)
 
 
@@ -76,7 +89,7 @@ def test_food_does_not_lower_result(app):
     food = widget(app.selectbox, "Cibo")
     food.select(food.options[1])
     click(app, "Aggiungi Cibo")
-    assert any(e.startswith("Cibo:") for e in app.session_state.log)
+    assert any(text.startswith("Cibo:") for _, text in app.session_state.log)
     assert shown(app) == before
 
 
@@ -85,9 +98,36 @@ def test_zero_limit_driver(app):
     assert not app.error
     app.multiselect[0].select(ZERO_LIMIT_CATEGORIES[0]).run()
     assert any("limite è zero" in e.value for e in app.error)
-    widget(app.slider, "Ore").set_value(12.0).run()
+    move_back(app, 0, hours=17)
+    assert shown(app) == "Tasso stimato: 0.00 g/L"
     assert any("limite è zero" in e.value for e in app.error)
 
 
 def test_estimate_notice_always_visible(app):
     assert any("non usarla per decidere se guidare" in w.value for w in app.warning)
+
+
+def test_long_pause_does_not_lower_the_second_drink(app):
+    add_drink(app)
+    only_one = shown(app)
+    add_drink(app)
+    move_back(app, 0, hours=17)
+    assert shown(app) == only_one
+
+
+def test_future_time_is_refused(app):
+    add_drink(app)
+    before = app.session_state.drinks[0].at
+    move_back(app, 0, hours=-2)
+    assert app.session_state.drinks[0].at == before
+    assert app.time_input[0].value == before.astimezone(ROME).time().replace(second=0, microsecond=0)
+    assert any("non sono ancora passate" in e.value for e in app.error)
+    app.run()
+    assert not app.error
+
+
+def test_zero_limit_with_unknown_quantity(app):
+    # Un cocktail senza quantità vale 0 g, ma chi ha il limite zero ha comunque bevuto
+    app.session_state.drinks.append(Drink("Mimosa", 0.0, datetime.now(timezone.utc), ("Champagne",)))
+    app.multiselect[0].select(ZERO_LIMIT_CATEGORIES[0]).run()
+    assert any("limite è zero" in e.value for e in app.error)

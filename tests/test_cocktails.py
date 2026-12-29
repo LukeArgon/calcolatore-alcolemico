@@ -60,6 +60,11 @@ def app(monkeypatch):
     return at
 
 
+def incomplete_warnings(app):
+    """Avvisi sulle quantità mancanti, senza quello fisso sulla guida."""
+    return [w.value for w in app.warning if "mancanti" in w.value or "incompleta" in w.value]
+
+
 def select_cocktail(app, name):
     next(s for s in app.selectbox if "Cocktail" in s.label).select(name).run()
 
@@ -72,18 +77,18 @@ def add_cocktail(app, name):
 
 def test_app_adds_complete_cocktail_without_warning(app):
     add_cocktail(app, "Screwdriver")
-    assert app.session_state.total_alc_g == pytest.approx(18.9, abs=0.1)
-    assert not app.warning
+    assert app.session_state.drinks[0].grams == pytest.approx(18.9, abs=0.1)
+    assert not incomplete_warnings(app)
 
 
 def test_app_keeps_warning_until_reset(app):
     add_cocktail(app, "Mimosa")
     select_cocktail(app, "Screwdriver")
-    assert any("Mimosa" in w.value for w in app.warning)
-    assert "stima incompleta" in app.session_state.log[0]
+    assert any("Mimosa" in text for text in incomplete_warnings(app))
+    assert any("stima incompleta" in m.value for m in app.markdown)
 
     next(b for b in app.button if "Reset" in b.label).click().run()
-    assert not app.warning
+    assert not incomplete_warnings(app)
 
 
 @pytest.mark.parametrize(
