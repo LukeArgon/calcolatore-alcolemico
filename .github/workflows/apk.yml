@@ -1,0 +1,94 @@
+name: APK Android
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  apk:
+    name: Crea e prova l'APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "8.14.3"
+
+      - run: pip install -r requirements-dev.txt
+      - name: Prove, compreso il confronto dei calcoli Android e Python
+        run: python -m pytest -q
+      - run: python android/genera_dati.py
+      - name: Compila
+        working-directory: android
+        run: gradle --no-daemon :app:lintVitalRelease :app:assembleRelease -PnumeroVersione=${{ github.run_number }}
+      - name: Firma
+        env:
+          ANDROID_SIGNING_KEY: ${{ secrets.ANDROID_SIGNING_KEY }}
+          # Su main serve la chiave vera; nelle pull request l'APK serve solo per le prove
+          CHIAVE_DI_PROVA: ${{ github.event_name == 'pull_request' }}
+        run: android/firma/firma.sh android/app/build/outputs/apk/release/app-release-unsigned.apk SafeNight.apk
+
+      - name: Abilita l'accelerazione dell'emulatore
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Prova l'APK sull'emulatore
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: python android/prova_emulatore.py SafeNight.apk schermate
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: schermate
+          path: schermate
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        if: github.event_name != 'pull_request'
+        with:
+          name: apk
+          path: SafeNight.apk
+
+  pubblica:
+    name: Pubblica l'APK
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: apk
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: apk
+      - name: Crea la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSIONE: 1.0.${{ github.run_number }}
+        run: |
+          gh release create "v$VERSIONE" SafeNight.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title "SafeNight $VERSIONE" \
+            --notes "App per Android 8 o successivo, funziona senza internet. Scarica **SafeNight.apk** e aprilo sul telefono. È solo una stima: non usarla per decidere se guidare."

@@ -1,0 +1,33 @@
+plugins {
+    id "com.android.application" version "8.13.2"
+}
+
+android {
+    namespace "it.lukeargon.safenight"
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "it.lukeargon.safenight"
+        minSdk 26
+        targetSdk 36
+        // Ogni APK deve avere un numero più alto del precedente, o Android rifiuta l'aggiornamento
+        versionCode((findProperty("numeroVersione") ?: "1") as Integer)
+        versionName "1.0.$versionCode"
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    // La firma si applica dopo, in android/firma/firma.sh
+}
+
+// Senza i dati generati l'app si aprirebbe vuota
+tasks.named("preBuild") {
+    doFirst {
+        if (!file("src/main/assets/generati/dati.js").exists()) {
+            throw new GradleException("Mancano i dati: esegui prima python android/genera_dati.py")
+        }
+    }
+}
