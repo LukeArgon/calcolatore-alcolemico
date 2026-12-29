@@ -36,7 +36,7 @@
   // Android può chiudere l'app in qualsiasi momento: perdere un drink abbasserebbe la stima.
   function serataVuota() { return { drink: [], acqua: 0, bagno: 0, eventi: [] }; }
 
-  var stato = Object.assign(serataVuota(), { peso: 70, sesso: "Maschio", categorie: [], prossimoId: 1 });
+  var stato = Object.assign(serataVuota(), { peso: 70, sesso: "Maschio", categorie: [], prossimoId: 1, prodotti: {} });
   try {
     Object.assign(stato, JSON.parse(localStorage.getItem(CHIAVE)) || {});
   } catch (errore) {
@@ -182,7 +182,11 @@
         scrivi(Math.round(Math.min(max, Math.max(min, valore + delta)) * 100) / 100);
       });
     });
-    return { leggi: leggi, scrivi: scrivi };
+    function svuota() {
+      campo.value = "";
+      controlla();
+    }
+    return { leggi: leggi, scrivi: scrivi, svuota: svuota };
   }
 
   function controllaBevanda() {
@@ -228,6 +232,97 @@
     aggiungiDrink(nome + " " + quantita + " ml, " + numero(gradazione) + "%", grammiAlcol(quantita, gradazione / 100), []);
   });
 
+  // --- CODICE A BARRE ---
+  // Il drink si aggiunge solo dopo la conferma: i valori mancanti restano vuoti e vanno scritti.
+  var codiceCercato = null;
+
+  function controllaProdotto() {
+    var errore = "";
+    if (prodottoMl.leggi() === null) errore = "Scrivi quanti ml ne bevi, da 1 a 2000.";
+    else if (prodottoGradi.leggi() === null) errore = "Scrivi la gradazione indicata sull'etichetta, da 0,1 a 100% vol. Se è 0,0% non serve aggiungerla.";
+    mostra($("errore-prodotto"), errore);
+    $("aggiungi-prodotto").disabled = Boolean(errore);
+  }
+
+  var prodottoMl = campoNumerico("prodotto-ml", 1, 2000, 5, false, controllaProdotto);
+  var prodottoGradi = campoNumerico("prodotto-gradi", 0.1, 100, 0.5, true, controllaProdotto);
+
+  function compila(campo, valore) {
+    if (valore === null) campo.svuota();
+    else campo.scrivi(valore);
+  }
+
+  function esitoProdotto(colore, testo) {
+    $("prodotto-esito").className = "avviso " + colore;
+    $("prodotto-esito").textContent = testo;
+  }
+
+  function mostraProdotto(testo) {
+    codiceCercato = normalizzaCodice(testo);
+    var salvato = codiceCercato && Object.prototype.hasOwnProperty.call(stato.prodotti, codiceCercato) ? stato.prodotti[codiceCercato] : null;
+    var trovato = codiceCercato && !salvato ? cercaProdotto(codiceCercato) : null;
+    var dati = salvato || trovato || { nome: "", ml: null, gradi: null };
+    // Di vino e superalcolici non si beve la bottiglia intera
+    var bottiglia = trovato && !trovato.birra && trovato.ml > 500 ? trovato.ml : null;
+    $("codice").value = codiceCercato || testo;
+    $("prodotto-nome").value = dati.nome;
+    compila(prodottoMl, bottiglia ? null : dati.ml);
+    compila(prodottoGradi, dati.gradi);
+    if (salvato) {
+      esitoProdotto("grigio", "Sono i dati che hai confermato l'ultima volta. Correggi la quantità se è diversa.");
+    } else if (trovato) {
+      var mancano = [];
+      if (bottiglia) mancano.push("quanto ne bevi (la bottiglia è da " + bottiglia + " ml)");
+      else if (dati.ml === null) mancano.push("la quantità");
+      if (dati.gradi === null) mancano.push("la gradazione");
+      esitoProdotto("giallo", mancano.length
+        ? "Prodotto trovato, ma devi scrivere tu " + mancano.join(" e ") + ". Controlla il resto sull'etichetta."
+        : "Prodotto trovato. Confronta quantità e gradazione con l'etichetta prima di confermare.");
+    } else {
+      esitoProdotto("giallo", codiceCercato
+        ? "Prodotto non trovato. Scrivi i dati dell'etichetta: la prossima volta l'app lo riconosce."
+        : "Codice non valido: controlla le cifre, oppure scrivi i dati dell'etichetta.");
+    }
+  }
+
+  function apriProdotto() {
+    if (!$("prodotto").open) $("prodotto").showModal();
+    $("prodotto").scrollTop = 0;
+  }
+
+  /** Chiamata da MainActivity dopo la scansione. */
+  window.codiceLetto = function (testo) {
+    mostraProdotto(testo);
+    apriProdotto();
+  };
+
+  /** Chiamata da MainActivity se la fotocamera non si può usare. */
+  window.senzaFotocamera = function () {
+    mostraProdotto("");
+    esitoProdotto("giallo", "Non posso usare la fotocamera: consentila nelle impostazioni del telefono. Intanto puoi scrivere il codice, oppure i dati dell'etichetta.");
+    apriProdotto();
+  };
+
+  $("scansiona").addEventListener("click", function () {
+    if (window.Telefono) window.Telefono.scansiona();
+    else window.senzaFotocamera();
+  });
+  $("cerca-codice").addEventListener("submit", function (evento) {
+    evento.preventDefault();
+    $("codice").blur();
+    mostraProdotto($("codice").value.trim());
+  });
+  $("prodotto-chiudi").addEventListener("click", function () { $("prodotto").close(); });
+  $("aggiungi-prodotto").addEventListener("click", function () {
+    var quantita = prodottoMl.leggi();
+    var gradazione = prodottoGradi.leggi();
+    if (quantita === null || gradazione === null) return;
+    var nome = $("prodotto-nome").value.trim() || "Drink";
+    if (codiceCercato) stato.prodotti[codiceCercato] = { nome: nome, ml: quantita, gradi: gradazione };
+    aggiungiDrink(nome + " " + quantita + " ml, " + numero(gradazione) + "%", grammiAlcol(quantita, gradazione / 100), []);
+    $("prodotto").close();
+  });
+
   // --- SCHEDE ---
   var schede = Array.from(document.querySelectorAll("[role=tab]"));
   schede.forEach(function (scheda) {
@@ -244,10 +339,10 @@
     return testo.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   }
 
-  var ricerca = null; // { nomi, scegli }
+  var ricerca = null; // { nomi, testi, scegli }
 
-  function apriRicerca(titolo, nomi, scegli) {
-    ricerca = { nomi: nomi, scegli: scegli };
+  function apriRicerca(titolo, nomi, testi, scegli) {
+    ricerca = { nomi: nomi, testi: testi, scegli: scegli };
     $("ricerca-titolo").textContent = titolo;
     $("ricerca-testo").value = "";
     filtra();
@@ -259,9 +354,8 @@
   function filtra() {
     var parole = semplifica($("ricerca-testo").value).split(/\s+/).filter(Boolean);
     var trovati = [];
-    ricerca.nomi.forEach(function (nome, i) {
-      var semplice = semplifica(nome);
-      if (parole.every(function (p) { return semplice.indexOf(p) >= 0; })) trovati.push(i);
+    ricerca.testi.forEach(function (testo, i) {
+      if (parole.every(function (p) { return testo.indexOf(p) >= 0; })) trovati.push(i);
     });
     $("ricerca-elenco").replaceChildren.apply($("ricerca-elenco"), trovati.slice(0, MAX_RISULTATI).map(function (i) {
       var voce = crea("li");
@@ -281,7 +375,10 @@
   $("ricerca-testo").addEventListener("input", filtra);
   $("ricerca-chiudi").addEventListener("click", function () { $("ricerca").close(); });
 
-  function tendina(id, vuoto, titolo, nomi, alCambio) {
+  /** `voci` sono coppie [nome italiano, nome inglese]: si mostra il primo, si cerca in entrambi. */
+  function tendina(id, vuoto, titolo, voci, alCambio) {
+    var nomi = voci.map(function (v) { return v[0]; });
+    var testi = voci.map(function (v) { return semplifica(v[0] + " " + v[1]); });
     var bottone = $(id);
     var freccia = '<svg aria-hidden="true"><use href="#i-giu"/></svg>';
     function imposta(indice) {
@@ -290,12 +387,12 @@
       bottone.insertAdjacentHTML("beforeend", freccia);
       alCambio(indice);
     }
-    bottone.addEventListener("click", function () { apriRicerca(titolo, nomi, imposta); });
+    bottone.addEventListener("click", function () { apriRicerca(titolo, nomi, testi, imposta); });
     imposta(null);
   }
 
   var cocktailScelto = null;
-  tendina("scegli-cocktail", "Cerca un cocktail", "Cerca un cocktail", DATI.cocktail.map(function (c) { return c[0]; }), function (i) {
+  tendina("scegli-cocktail", "Cerca un cocktail", "Cerca un cocktail", DATI.cocktail.map(function (c) { return [c[0], c[3]]; }), function (i) {
     cocktailScelto = i === null ? null : DATI.cocktail[i];
     $("aggiungi-cocktail").disabled = !cocktailScelto;
     mostra($("avviso-cocktail"), cocktailScelto && cocktailScelto[2].length
@@ -309,7 +406,7 @@
 
   var ciboScelto = null;
   tendina("scegli-cibo", "Cerca un cibo", "Cerca un cibo", DATI.cibi, function (i) {
-    ciboScelto = i === null ? null : DATI.cibi[i];
+    ciboScelto = i === null ? null : DATI.cibi[i][0];
     $("aggiungi-cibo").disabled = !ciboScelto;
   });
   $("aggiungi-cibo").addEventListener("click", function () { aggiungiEvento("Cibo: " + ciboScelto); });
@@ -358,8 +455,9 @@
 
   /** Tasto Indietro di Android: true se ha chiuso qualcosa, false se si può uscire. */
   window.indietro = function () {
-    if (!$("ricerca").open) return false;
-    $("ricerca").close();
+    var aperto = document.querySelector("dialog[open]");
+    if (!aperto) return false;
+    aperto.close();
     return true;
   };
 

@@ -1,5 +1,4 @@
 from datetime import datetime, timezone
-import glob
 import os
 from pathlib import Path
 
@@ -10,6 +9,7 @@ from alcohol import grams_of_alcohol
 from bac import ZERO_LIMIT_CATEGORIES, assess, estimate_bac, legal_limit
 from cocktails import estimate_cocktail
 from drinks import Drink, day_label, resolve_time, user_timezone
+from nomi import cocktail_name, foods, ingredient_names, searchable, sort_key
 from ui import activity_list, number, result_sign
 
 # --- CONFIGURAZIONE PAGINA ---
@@ -30,24 +30,7 @@ QUICK_DRINKS = {
 def load_all_data():
     # Cocktail
     df_cocktails = pd.read_csv('data_cocktails.csv') if os.path.exists('data_cocktails.csv') else pd.DataFrame()
-    # Cibo
-    food_list = []
-    for f in glob.glob('FOOD-DATA-GROUP*.csv'):
-        temp_df = pd.read_csv(f, usecols=['food'])
-        food_list.append(temp_df.rename(columns={'food': 'item_name'}))
-    if os.path.exists('fastfood_calories.csv'):
-        ff_df = pd.read_csv('fastfood_calories.csv', usecols=['restaurant', 'item'])
-        ff_df['item_name'] = ff_df['restaurant'] + " - " + ff_df['item']
-        food_list.append(ff_df[['item_name']])
-    
-    if food_list:
-        full_food_df = pd.concat(food_list, ignore_index=True)
-        full_food_df['clean'] = full_food_df['item_name'].str.lower().str.strip()
-        full_food_df = full_food_df.drop_duplicates(subset=['clean']).sort_values('clean')
-        final_food_list = full_food_df['item_name'].tolist()
-    else:
-        final_food_list = []
-    return df_cocktails, final_food_list
+    return df_cocktails, dict(foods())
 
 db_cocktails, list_food = load_all_data()
 
@@ -115,23 +98,30 @@ with col_input:
             if db_cocktails.empty:
                 st.info("L'elenco dei cocktail non è disponibile. Usa la scheda Bevanda.")
             else:
-                drink_names = sorted(db_cocktails['strDrink'].unique().tolist())
-                selected_drink = st.selectbox("Cocktail", drink_names, index=None, placeholder="Cerca un cocktail")
+                drink_names = sorted(db_cocktails['strDrink'].unique().tolist(), key=lambda n: sort_key(cocktail_name(n)))
+                selected_drink = st.selectbox(
+                    "Cocktail", drink_names, index=None, placeholder="Cerca un cocktail",
+                    format_func=lambda n: searchable(cocktail_name(n), n),
+                )
                 if selected_drink:
                     estimate = estimate_cocktail(db_cocktails[db_cocktails['strDrink'] == selected_drink])
+                    missing = ingredient_names(estimate.missing)
                     if not estimate.is_complete:
                         st.warning(
-                            f"**Stima incompleta per {selected_drink}.** Manca la quantità in ml di "
-                            f"{', '.join(estimate.missing)}. L'alcol reale è superiore ai {number(estimate.grams)} g calcolati."
+                            f"**Stima incompleta per {cocktail_name(selected_drink)}.** Manca la quantità in ml di "
+                            f"{', '.join(missing)}. L'alcol reale è superiore ai {number(estimate.grams)} g calcolati."
                         )
                 if st.button("Aggiungi cocktail", type="primary", width="stretch", disabled=not selected_drink):
-                    drinks.append(Drink(selected_drink, estimate.grams, now, tuple(estimate.missing)))
+                    drinks.append(Drink(cocktail_name(selected_drink), estimate.grams, now, tuple(missing)))
                     st.rerun()
 
         # Cibo dal database
         with tab_food:
             if list_food:
-                selected_food = st.selectbox("Cibo", list_food, index=None, placeholder="Cerca un cibo")
+                selected_food = st.selectbox(
+                    "Cibo", list(list_food), index=None, placeholder="Cerca un cibo",
+                    format_func=lambda n: searchable(n, list_food[n]),
+                )
                 st.caption("Il cibo resta nella cronologia, ma non abbassa il tasso stimato.")
                 if st.button("Aggiungi cibo", type="primary", width="stretch", disabled=not selected_food):
                     add_log(f"Cibo: {selected_food}")

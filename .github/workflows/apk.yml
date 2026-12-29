@@ -61,6 +61,8 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
+          # La fotocamera finta inquadra una stanza con un codice a barre appeso al muro
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back virtualscene -virtualscene-poster wall=${{ github.workspace }}/android/prova_codice.png
           script: python android/prova_emulatore.py SafeNight.apk schermate
       - uses: actions/upload-artifact@v7
         if: always()

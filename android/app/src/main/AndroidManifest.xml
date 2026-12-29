@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Nessun permesso: l'app funziona senza internet e i dati restano sul telefono. -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<!-- L'unico permesso è la fotocamera, per i codici a barre: niente internet, i dati restano sul telefono. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
     <application
         android:allowBackup="false"
         android:enableOnBackInvokedCallback="false"
@@ -18,5 +22,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- La libreria aprirebbe la scansione solo in orizzontale -->
+        <activity
+            android:name="com.journeyapps.barcodescanner.CaptureActivity"
+            android:screenOrientation="fullUser"
+            tools:replace="android:screenOrientation" />
     </application>
 </manifest>

@@ -5,7 +5,7 @@ const vm = require("vm");
 
 const assets = path.join(__dirname, "app/src/main/assets");
 const ambiente = vm.createContext({ console });
-for (const file of ["generati/dati.js", "calcoli.js"]) {
+for (const file of ["generati/dati.js", "generati/prodotti.js", "calcoli.js", "codici.js"]) {
   vm.runInContext(fs.readFileSync(path.join(assets, file), "utf8"), ambiente, file);
 }
 const casi = JSON.parse(fs.readFileSync(0, "utf8"));

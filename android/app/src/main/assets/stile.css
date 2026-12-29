@@ -139,6 +139,9 @@ dialog::backdrop { background: #000a; }
 #ricerca-elenco button { width: 100%; justify-content: flex-start; text-align: left; font-weight: 400; border: 0; border-bottom: 1px solid var(--linea); border-radius: 0; padding: .5rem 0; overflow-wrap: anywhere; }
 #ricerca-nota { padding: 1rem 0; }
 
+.modulo { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+.codice { display: grid; grid-template-columns: 1fr auto; gap: .75rem; align-items: end; }
+
 @media (min-width: 800px) {
   main { padding-top: 2.5rem; }
   h1 { font-size: 1.9rem; }
