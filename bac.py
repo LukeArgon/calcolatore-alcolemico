@@ -23,18 +23,33 @@ ZERO_LIMIT_CATEGORIES = [
 ]
 
 
-def estimate_bac(alcohol_g, weight_kg, gender, hours):
-    """Tasso stimato in g/L, mai negativo.
+def estimate_bac(doses, weight_kg, gender, when):
+    """Tasso stimato in g/L all'istante `when`. `doses`: coppie (istante, grammi di alcol).
+
+    Tra un drink e l'altro il tasso scende fino a zero e non oltre: le pause a
+    tasso zero non riducono i drink successivi. Ogni drink conta per intero dal suo
+    orario, come se fosse assorbito subito; quelli dopo `when` non contano.
 
     Il cibo non entra nel calcolo: rallenta l'assorbimento, ma di quanto dipende
     da pasto, orario e persona, e l'app non conosce questi dati.
     """
     if weight_kg <= 0:
         raise ValueError("Il peso deve essere maggiore di zero")
-    if alcohol_g < 0 or hours < 0:
-        raise ValueError("Alcol e ore non possono essere negativi")
-    peak = alcohol_g / (weight_kg * WIDMARK_R[gender])
-    return max(0.0, peak - ELIMINATION_RATE * hours)
+    bac, last = 0.0, None
+    for at, grams in sorted(doses):
+        if grams < 0:
+            raise ValueError("L'alcol non può essere negativo")
+        if at > when:
+            break
+        if last is not None:
+            bac = _eliminate(bac, at - last)
+        bac += grams / (weight_kg * WIDMARK_R[gender])
+        last = at
+    return bac if last is None else _eliminate(bac, when - last)
+
+
+def _eliminate(bac, elapsed):
+    return max(0.0, bac - ELIMINATION_RATE * elapsed.total_seconds() / 3600)
 
 
 def legal_limit(categories):
@@ -42,12 +57,12 @@ def legal_limit(categories):
     return ZERO_LIMIT if categories else STANDARD_LIMIT
 
 
-def assess(bac, alcohol_g, limit):
+def assess(bac, has_drunk, limit):
     """Esito da mostrare: 'no_alcohol', 'zero_limit', 'over', 'under' o 'estimated_zero'.
 
     Con il limite zero basta aver bevuto: una stima di 0 non prova che il tasso sia 0.
     """
-    if alcohol_g <= 0:
+    if not has_drunk:
         return "no_alcohol"
     if limit == ZERO_LIMIT:
         return "zero_limit"

@@ -15,7 +15,7 @@ def _percent(value):
     return f"{min(max(value / SCALE_MAX, 0), 1) * 100:.1f}%"
 
 
-def result_sign(bac, limit, profile):
+def result_sign(bac, limit, details):
     """Cartello con il tasso stimato, il limite di legge e la scala."""
     limit_text = number(limit) if limit else "0"
     ticks = "".join(
@@ -37,13 +37,13 @@ def result_sign(bac, limit, profile):
         '<div class="sn-track"><i></i></div>'
         f'<div class="sn-ticks">{ticks}</div>'
         "</div>"
-        f'<div class="sn-profile">Calcolato per {escape(profile)}. '
+        f'<div class="sn-profile">{escape(details)}. '
         '<a href="#profilo" target="_self">Modifica</a></div>'
         "</div>"
     )
 
 
 def activity_list(entries):
-    """Cronologia, dalla voce più recente. Il testo può venire dall'utente."""
-    items = "".join(f"<li>{escape(entry)}</li>" for entry in reversed(entries))
+    """Cronologia, coppie (ora, testo) già ordinate. Il testo può venire dall'utente."""
+    items = "".join(f"<li><b>{escape(at)}</b> {escape(text)}</li>" for at, text in entries)
     return f'<ul class="sn-log">{items}</ul>'

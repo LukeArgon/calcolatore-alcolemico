@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 import glob
 import os
 from pathlib import Path
@@ -8,6 +9,7 @@ import streamlit as st
 from alcohol import grams_of_alcohol
 from bac import ZERO_LIMIT_CATEGORIES, assess, estimate_bac, legal_limit
 from cocktails import estimate_cocktail
+from drinks import Drink, day_label, resolve_time, user_timezone
 from ui import activity_list, number, result_sign
 
 # --- CONFIGURAZIONE PAGINA ---
@@ -50,12 +52,34 @@ def load_all_data():
 db_cocktails, list_food = load_all_data()
 
 # --- STATO DELLA SESSIONE (MEMORIA) ---
-if 'total_alc_g' not in st.session_state: st.session_state.total_alc_g = 0.0
-if 'num_drinks' not in st.session_state: st.session_state.num_drinks = 0
+# I totali si ricavano da `drinks`: così correggere o togliere un drink aggiorna tutto.
+if 'drinks' not in st.session_state: st.session_state.drinks = []
 if 'water_glasses' not in st.session_state: st.session_state.water_glasses = 0
 if 'pee_events' not in st.session_state: st.session_state.pee_events = 0
-if 'log' not in st.session_state: st.session_state.log = []
-if 'incomplete_cocktails' not in st.session_state: st.session_state.incomplete_cocktails = []
+if 'log' not in st.session_state: st.session_state.log = []  # (istante, testo), drink esclusi
+
+now = datetime.now(timezone.utc)
+tz = user_timezone(st.context.timezone)
+drinks = st.session_state.drinks
+
+
+def add_log(text):
+    st.session_state.log.append((now, text))
+
+
+def change_time(drink, key):
+    """Applica l'ora scelta; se è nel futuro il drink tiene quella di prima."""
+    clock = st.session_state[key]
+    moment = resolve_time(clock, drink.at, datetime.now(timezone.utc), tz)
+    if moment is None:
+        st.session_state.time_error = f"Le {clock:%H:%M} non sono ancora passate: l'ora di {drink.name} non è cambiata."
+    else:
+        drink.at = moment
+
+
+def remove_drink(drink):
+    st.session_state.drinks.remove(drink)
+
 
 # --- STRUTTURA ---
 # Il risultato sta in alto, ma si riempie alla fine: dipende dai campi più in basso.
@@ -76,17 +100,14 @@ with col_input:
             drink_label = drink_type.split(" ", 1)[1]
             if drink_type == CUSTOM_DRINK:
                 custom_name = st.text_input("Nome del drink (facoltativo)", max_chars=40)
-                # Senza ":" il nome non può essere scambiato per una voce "Cibo:" della cronologia
-                drink_label = custom_name.replace(":", " ").strip() or drink_label
+                drink_label = custom_name.strip() or drink_label
             with st.container(horizontal=True):
                 # Una chiave per tipo: cambiando bevanda tornano i suoi valori predefiniti
                 drink_ml = st.number_input("Quantità (ml)", 1, 2000, default_ml, step=5, key=f"ml_{drink_type}")
                 drink_abv = st.number_input("Gradazione (% vol)", 0.1, 100.0, default_abv, step=0.5, format="%.1f", key=f"abv_{drink_type}")
             if st.button("Aggiungi bevanda", type="primary", width="stretch"):
                 drink_g = grams_of_alcohol(drink_ml, drink_abv / 100)
-                st.session_state.total_alc_g += drink_g
-                st.session_state.num_drinks += 1
-                st.session_state.log.append(f"Drink: {drink_label} {drink_ml} ml, {drink_abv:.1f}% (+{drink_g:.1f}g)")
+                drinks.append(Drink(f"{drink_label} {drink_ml} ml, {number(drink_abv)}%", drink_g, now))
                 st.rerun()
 
         # Cocktail dal database
@@ -104,13 +125,7 @@ with col_input:
                             f"{', '.join(estimate.missing)}. L'alcol reale è superiore ai {number(estimate.grams)} g calcolati."
                         )
                 if st.button("Aggiungi cocktail", type="primary", width="stretch", disabled=not selected_drink):
-                    entry = f"Drink: {selected_drink} (+{estimate.grams:.1f}g)"
-                    if not estimate.is_complete:
-                        entry += f" ⚠️ stima incompleta, non conteggiati: {', '.join(estimate.missing)}"
-                        st.session_state.incomplete_cocktails.append(selected_drink)
-                    st.session_state.total_alc_g += estimate.grams
-                    st.session_state.num_drinks += 1
-                    st.session_state.log.append(entry)
+                    drinks.append(Drink(selected_drink, estimate.grams, now, tuple(estimate.missing)))
                     st.rerun()
 
         # Cibo dal database
@@ -119,10 +134,33 @@ with col_input:
                 selected_food = st.selectbox("Cibo", list_food, index=None, placeholder="Cerca un cibo")
                 st.caption("Il cibo resta nella cronologia, ma non abbassa il tasso stimato.")
                 if st.button("Aggiungi cibo", type="primary", width="stretch", disabled=not selected_food):
-                    st.session_state.log.append(f"Cibo: {selected_food}")
+                    add_log(f"Cibo: {selected_food}")
                     st.rerun()
             else:
                 st.info("L'elenco dei cibi non è disponibile.")
+
+    # --- ORA DI OGNI DRINK ---
+    if drinks:
+        st.header("I tuoi drink", anchor=False)
+        with st.container(key="drink"):
+            st.caption("Ogni drink prende l'ora in cui lo aggiungi. Se l'hai bevuto prima, correggila qui.")
+            if 'time_error' in st.session_state:
+                st.error(st.session_state.pop('time_error'))
+            for drink in sorted(drinks, key=lambda d: d.at):
+                with st.container(key=f"voce_{drink.id}", gap="small"):
+                    st.text(
+                        f"{drink.name} (almeno {number(drink.grams)} g, stima incompleta)" if drink.missing
+                        else f"{drink.name} (+{number(drink.grams)} g)"
+                    )
+                    with st.container(horizontal=True, vertical_alignment="center"):
+                        time_key = f"time_{drink.id}"
+                        st.session_state[time_key] = drink.at.astimezone(tz).time().replace(second=0, microsecond=0, fold=0)
+                        st.time_input(
+                            f"Ora di {drink.name}", key=time_key, step=300, label_visibility="collapsed", width=130,
+                            on_change=change_time, args=(drink, time_key),
+                        )
+                        st.markdown(day_label(drink.at, now, tz), width="stretch")
+                        st.button("Togli", key=f"remove_{drink.id}", on_click=remove_drink, args=(drink,))
 
     # --- ACQUA E BAGNO ---
     st.header("Acqua e bagno", anchor=False)
@@ -130,11 +168,11 @@ with col_input:
         with st.container(horizontal=True):
             if st.button("Acqua", icon=":material/water_drop:", width="stretch"):
                 st.session_state.water_glasses += 1
-                st.session_state.log.append("Idratazione: +1 bicchiere acqua")
+                add_log("Idratazione: +1 bicchiere acqua")
                 st.rerun()
             if st.button("Bagno", icon=":material/wc:", width="stretch"):
                 st.session_state.pee_events += 1
-                st.session_state.log.append("Evento: Minzione")
+                add_log("Evento: Minzione")
                 st.rerun()
         st.caption("Conta un bicchiere da 200 ml di acqua o di un'altra bevanda analcolica.")
 
@@ -150,34 +188,40 @@ with col_input:
             placeholder="Nessuna",
             help="Per queste categorie la legge vieta di guidare dopo aver bevuto qualsiasi quantità di alcol.",
         )
-        hours = st.slider("Ore passate dal primo drink", 0.0, 12.0, 0.0, key="hours")
 
     # --- CRONOLOGIA E RESET ---
-    st.header("Cronologia", anchor=False)
-    if st.session_state.log:
-        st.markdown(activity_list(st.session_state.log), unsafe_allow_html=True)
-    else:
-        st.caption("Qui trovi tutto quello che registri durante la serata.")
+    with st.expander("Cronologia"):
+        entries = st.session_state.log + [
+            (d.at, f"{d.name} (+{number(d.grams)} g)"
+                   + (f", stima incompleta: non conteggiati {', '.join(d.missing)}" if d.missing else ""))
+            for d in drinks
+        ]
+        if entries:
+            st.markdown(
+                activity_list([(f"{at.astimezone(tz):%H:%M}", text) for at, text in sorted(entries, reverse=True)]),
+                unsafe_allow_html=True,
+            )
+        else:
+            st.caption("Qui trovi tutto quello che registri durante la serata.")
     if st.button("Azzera la serata", icon=":material/delete:"):
-        st.session_state.total_alc_g = 0.0
-        st.session_state.num_drinks = 0
+        st.session_state.drinks = []
         st.session_state.water_glasses = 0
         st.session_state.pee_events = 0
         st.session_state.log = []
-        st.session_state.incomplete_cocktails = []
-        st.session_state.pop("hours", None)
         st.rerun()
 
+
 # --- RISULTATO ---
-# Ricalcolato a ogni interazione: segue sempre i dati attuali.
-alcohol_g = st.session_state.total_alc_g
-limit = legal_limit(zero_limit_reasons)
-bac = estimate_bac(alcohol_g, weight, gender, hours)
-outcome = assess(bac, alcohol_g, limit)
+# Si aggiorna a ogni interazione e, a pagina aperta, ogni minuto: il tasso cambia col tempo.
+@st.fragment(run_every=60)
+def show_result():
+    current = datetime.now(timezone.utc)
+    limit = legal_limit(zero_limit_reasons)
+    bac = estimate_bac([(d.at, d.grams) for d in drinks], weight, gender, current)
+    outcome = assess(bac, any(d.has_alcohol for d in drinks), limit)
 
-with result_area:
-    st.markdown(result_sign(bac, limit, f"{weight} kg, {gender.lower()}"), unsafe_allow_html=True)
-
+    details = f"Calcolato alle {current.astimezone(tz):%H:%M} per {weight} kg, {gender.lower()}"
+    st.markdown(result_sign(bac, limit, details), unsafe_allow_html=True)
     with st.container(key="esito"):
         if outcome == "no_alcohol":
             st.info("Nessun alcol registrato.")
@@ -190,10 +234,15 @@ with result_area:
         else:
             st.warning("Stima pari a zero, ma potresti avere ancora alcol nel sangue.")
 
-    if st.session_state.incomplete_cocktails:
+
+with result_area:
+    show_result()
+
+    incomplete = dict.fromkeys(d.name for d in drinks if d.missing)
+    if incomplete:
         st.warning(
             "**Stima incompleta.** Il totale di alcol e il tasso sono sottostimati: quantità mancanti in "
-            f"{', '.join(dict.fromkeys(st.session_state.incomplete_cocktails))}."
+            f"{', '.join(incomplete)}."
         )
 
     st.warning(
@@ -202,16 +251,15 @@ with result_area:
     )
 
     with st.container(key="contatori"):
-        st.metric("Drink", st.session_state.num_drinks)
-        st.metric("Alcol (g)", number(alcohol_g))
+        st.metric("Drink", len(drinks))
+        st.metric("Alcol (g)", number(sum(d.grams for d in drinks)))
         st.metric("Acqua", st.session_state.water_glasses)
         st.metric("Bagno", st.session_state.pee_events)
 
-    if st.session_state.water_glasses < st.session_state.num_drinks:
+    if st.session_state.water_glasses < len(drinks):
         st.info("Bevi almeno un bicchiere d'acqua per ogni drink, per evitare la disidratazione.")
 
     st.caption(
-        "Formula di Widmark con valori medi. Non considera il cibo, perché il suo effetto "
-        "non è prevedibile. Se tra un drink e l'altro è passato molto tempo, "
-        "la stima può essere troppo bassa."
+        "Formula di Widmark con valori medi, calcolata dall'ora di ogni drink. Non considera il cibo, "
+        "perché il suo effetto non è prevedibile."
     )

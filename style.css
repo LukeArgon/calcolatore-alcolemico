@@ -77,7 +77,7 @@
 .st-key-contatori [data-testid="stMetricLabel"] p { font-size: 0.9rem; }
 
 /* Pannelli e comandi, con bersagli comodi per il pollice */
-.st-key-consumi, .st-key-acqua, .st-key-profilo_dati { background: var(--panel); border-radius: 14px; padding: 1.1rem; }
+.st-key-consumi, .st-key-drink, .st-key-acqua, .st-key-profilo_dati { background: var(--panel); border-radius: 14px; padding: 1.1rem; }
 .stButton button { min-height: 3rem; font-weight: 700; }
 .stButton button[kind="primary"] { background: var(--sign); border-color: #5f97e8; color: var(--white); }
 .stButton button[kind="primary"]:hover { background: #1259bd; }
@@ -94,6 +94,9 @@
 .st-key-tipo_bevanda [data-testid="stRadioOption"] > div > div:not([data-testid]) { display: none; }
 .st-key-tipo_bevanda [data-testid="stRadioOption"]:has(input:focus-visible) { outline: 3px solid var(--amber); outline-offset: 2px; }
 .st-key-tipo_bevanda, .st-key-tipo_bevanda .stRadio { width: 100%; }
+
+[class*="st-key-voce_"] { border-top: 1px solid var(--line); padding-top: 0.75rem; }
+[class*="st-key-voce_"] [data-testid="stText"] { font-family: inherit; font-weight: 700; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 .sn-log { list-style: none; margin: 0; padding: 0; }
 .stMarkdown .sn-log li { margin: 0; padding: 0.65rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }

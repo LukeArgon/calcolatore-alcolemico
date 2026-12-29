@@ -22,6 +22,10 @@ def app(monkeypatch):
     return at
 
 
+def totale(at):
+    return sum(d.grams for d in at.session_state.drinks)
+
+
 def scegli(at, tipo):
     radio = at.radio[0]
     return radio.set_value(next(o for o in radio.options if tipo in o)).run()
@@ -45,9 +49,9 @@ def test_valori_predefiniti(app, tipo, ml, gradi, grammi):
     assert campo(app, "Quantità (ml)").value == ml
     assert campo(app, "Gradazione (% vol)").value == gradi
     aggiungi(app)
-    assert app.session_state.total_alc_g == pytest.approx(grammi, abs=0.01)
-    assert app.session_state.num_drinks == 1
-    assert app.session_state.log == [f"Drink: {tipo} {ml} ml, {gradi:.1f}% (+{grammi:.1f}g)"]
+    assert totale(app) == pytest.approx(grammi, abs=0.01)
+    assert len(app.session_state.drinks) == 1
+    assert app.session_state.drinks[0].name == f"{tipo} {ml} ml, {gradi:.1f}%".replace(".", ",")
 
 
 def test_valori_modificati_si_sommano(app):
@@ -55,20 +59,18 @@ def test_valori_modificati_si_sommano(app):
     campo(app, "Gradazione (% vol)").set_value(8.0)
     aggiungi(app)
     aggiungi(app)
-    assert app.session_state.total_alc_g == pytest.approx(2 * 500 * 0.08 * 0.789)
-    assert app.session_state.num_drinks == 2
+    assert totale(app) == pytest.approx(2 * 500 * 0.08 * 0.789)
+    assert len(app.session_state.drinks) == 2
     assert app.metric[0].value == "2"
     assert app.metric[1].value == "63,1"
 
 
 def test_drink_personalizzato(app):
     scegli(app, "Personalizzato")
-    app.text_input[0].set_value("Cibo: Spritz")
+    app.text_input[0].set_value("Spritz")
     campo(app, "Quantità (ml)").set_value(180)
     campo(app, "Gradazione (% vol)").set_value(11.0)
     aggiungi(app)
-    assert app.session_state.total_alc_g == pytest.approx(180 * 0.11 * 0.789)
-    assert app.session_state.num_drinks == 1
-    # Il nome non deve attivare il bonus cibo, che cerca "Cibo:" nella cronologia
-    assert "Cibo:" not in app.session_state.log[0]
-    assert "Spritz 180 ml, 11.0%" in app.session_state.log[0]
+    assert totale(app) == pytest.approx(180 * 0.11 * 0.789)
+    assert len(app.session_state.drinks) == 1
+    assert app.session_state.drinks[0].name == "Spritz 180 ml, 11,0%"
