@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SafeNight: alcol e idratazione</title>
+  <link rel="stylesheet" href="stile.css">
+</head>
+<body>
+  <!-- Icone: Material Symbols di Google, licenza Apache 2.0 -->
+  <svg hidden>
+    <symbol id="i-birra" viewBox="0 -960 960 960"><path d="M310-180h300v-430h-90q-28 0-47 15.5T430-552q-26 29-57 51t-63 30v291Zm-60 0v-292q-52-14-91-53t-39-95.18q0-53.17 30.5-94.3 30.5-41.13 78.5-57.18 23-48.15 68.5-78.24Q343-880 400-880q35 0 65.5 12t55.5 33q10-2 19-3.5t20-1.5q66 0 113 47t47 113q0 22-9 44t-23 36h92q24.75 0 42.38 17.62Q840-564.75 840-540v280q0 24.75-17.62 42.37Q804.75-200 780-200H670v20q0 24.75-17.62 42.37Q634.75-120 610-120H310q-24.75 0-42.37-17.63Q250-155.25 250-180Zm-70-440q0 38 31 64t69 26q32 0 58-17.5t53-50.5q23-28 55-50t74-22h140q0-45-26.5-77.5T560-780q-18 0-35.5 5.5L507-769l-19-16q-18-16-41-25.5t-47-9.5q-35 0-67 18t-47 50l-14 30-32 11q-26 9-43 36t-17 55Zm490 360h110v-280H670v280Zm-360 80h300-300Z"/></symbol>
+    <symbol id="i-vino" viewBox="0 -960 960 960"><path d="M450-180v-185q-99-14-154.5-79.7Q240-510.41 240-600v-210q0-12.75 8.63-21.38Q257.25-840 270-840h420q12.75 0 21.38 8.62Q720-822.75 720-810v210q0 89.59-55.5 155.3Q609-379 510-365v185h100q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H350q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h100Zm150.5-287.5Q652-515 658-570H302q5 55 56.86 102.5 51.85 47.5 121 47.5 69.14 0 120.64-47.5ZM300-630h360v-150H300v150Zm180 210Z"/></symbol>
+    <symbol id="i-superalcolico" viewBox="0 -960 960 960"><path d="M198-140v-141q-35-10-56.5-38.5T120-386v-304q0-13 8.5-21.5T150-720h156q13 0 21.5 8.5T336-690v304q0 35-21.5 65T258-281v141h48q13 0 21.5 8.5T336-110q0 13-8.5 21.5T306-80H150q-13 0-21.5-8.5T120-110q0-13 8.5-21.5T150-140h48Zm-18-359h96v-161h-96v161Zm48 161q19 0 33.5-14.5T276-386v-53h-96v53q0 19 14.5 33.5T228-338ZM520-80q-24 0-42-18t-18-42v-408q0-20 11-32t31-21l38-17q24-11 35-27t11-39v-161q0-16 9.5-25.5T621-880h94q16 0 25.5 9.5T750-845v161q0 23 13.5 39t37.5 27l38 17q19 8 30 20.5t11 32.5v408q0 24-18 42t-42 18H520Zm126-696h44v-44h-44v44ZM520-465h300v-83l-42-16q-40-15-64-49t-24-75v-28h-44v28q0 41-22.5 72T563-568l-43 20v83Zm0 325h300v-103H520v103Zm0-163h300v-102H520v102ZM228-439Zm292 136v-102 102Z"/></symbol>
+    <symbol id="i-personalizzato" viewBox="0 -960 960 960"><path d="M180-180h44l472-471-44-44-472 471v44Zm-30 60q-13 0-21.5-8.5T120-150v-73q0-12 5-23.5t13-19.5l557-556q8-8 19-12.5t23-4.5q11 0 22 4.5t20 12.5l44 44q9 9 13 20t4 22q0 11-4.5 22.5T823-694L266-138q-8 8-19.5 13t-23.5 5h-73Zm629-617-41-41 41 41Zm-105 64-22-22 44 44-22-22Z"/></symbol>
+    <symbol id="i-acqua" viewBox="0 -960 960 960"><path d="M251.5-174Q160-268 160-408q0-64 29-127t72.5-121q43.5-58 94-108.5T450-854q7-6 14.5-8.5T480-865q8 0 15.5 2.5T510-854q44 39 94.5 89.5t94 108.5Q742-598 771-535t29 127q0 140-91.5 234T480-80q-137 0-228.5-94ZM666-216.5Q740-293 740-408q0-79-66.5-179.5T480-800Q353-688 286.5-587.5T220-408q0 115 74 191.5T480-140q112 0 186-76.5ZM480-480Zm-1 272q16 0 24.5-5.5T512-230q0-11-8.5-17t-25.5-6q-42 0-85.5-26.5T337-373q-2-9-9-14.5t-15-5.5q-11 0-17 8.5t-4 17.5q15 84 71 121.5T479-208Z"/></symbol>
+    <symbol id="i-bagno" viewBox="0 -960 960 960"><path d="M212-110v-270h-20q-12.75 0-21.37-8.63Q162-397.25 162-410v-198q0-29 21.5-50.5t50.24-21.5h104.52q28.74 0 50.24 21.5Q410-637 410-608v198q0 12.75-8.62 21.37Q392.75-380 380-380h-20v270q0 12.75-8.62 21.37Q342.75-80 330-80h-88q-12.75 0-21.37-8.63Q212-97.25 212-110Zm22.5-645.42q-21.5-21.42-21.5-51.5t21.42-51.58q21.42-21.5 51.5-21.5t51.58 21.42q21.5 21.42 21.5 51.5t-21.42 51.58q-21.42 21.5-51.5 21.5t-51.58-21.42ZM630-110v-210h-65q-14.55 0-23.27-12-8.73-12-4.73-26l75-273q7.22-23.59 26.61-36.3Q658-680 684-680t45.39 12.7Q748.78-654.59 756-631l75 273q4 14-4.73 26-8.72 12-23.27 12h-65v210q0 12.75-8.62 21.37Q720.75-80 708-80h-48q-12.75 0-21.37-8.63Q630-97.25 630-110Zm2.5-645.42q-21.5-21.42-21.5-51.5t21.42-51.58q21.42-21.5 51.5-21.5t51.58 21.42q21.5 21.42 21.5 51.5t-21.42 51.58q-21.42 21.5-51.5 21.5t-51.58-21.42Z"/></symbol>
+    <symbol id="i-cestino" viewBox="0 -960 960 960"><path d="M261-120q-24.75 0-42.37-17.63Q201-155.25 201-180v-570h-11q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h158q0-13 8.63-21.5 8.62-8.5 21.37-8.5h204q12.75 0 21.38 8.62Q612-822.75 612-810h158q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5h-11v570q0 24.75-17.62 42.37Q723.75-120 699-120H261Zm438-630H261v570h438v-570ZM418.5-274.63q8.5-8.62 8.5-21.37v-339q0-12.75-8.68-21.38-8.67-8.62-21.5-8.62-12.82 0-21.32 8.62-8.5 8.63-8.5 21.38v339q0 12.75 8.68 21.37 8.67 8.63 21.5 8.63 12.82 0 21.32-8.63Zm166 0q8.5-8.62 8.5-21.37v-339q0-12.75-8.68-21.38-8.67-8.62-21.5-8.62-12.82 0-21.32 8.62-8.5 8.63-8.5 21.38v339q0 12.75 8.68 21.37 8.67 8.63 21.5 8.63 12.82 0 21.32-8.63ZM261-750v570-570Z"/></symbol>
+    <symbol id="i-giu" viewBox="0 -960 960 960"><path d="M469-358q-5-2-10-7L261-563q-9-9-8.5-21.5T262-606q9-9 21.5-9t21.5 9l175 176 176-176q9-9 21-8.5t21 9.5q9 9 9 21.5t-9 21.5L501-365q-5 5-10 7t-11 2q-6 0-11-2Z"/></symbol>
+  </svg>
+
+  <main>
+    <h1>SafeNight</h1>
+
+    <div class="colonne">
+      <section class="risultato" aria-label="Risultato">
+        <div class="cartello">
+          <div class="cartello-alto">
+            <div>
+              <div class="etichetta">Tasso stimato</div>
+              <div class="valore"><span id="tasso">0,00</span> <small>g/L</small></div>
+            </div>
+            <div class="limite">
+              <div class="tondo" id="limite">0,5</div>
+              <div>Limite<br>per te</div>
+            </div>
+          </div>
+          <div class="scala" id="scala" aria-hidden="true">
+            <div class="barra"><i></i></div>
+            <div class="tacche" id="tacche"></div>
+          </div>
+          <div class="profilo"><span id="dettagli"></span> <a href="#profilo">Modifica</a></div>
+        </div>
+        <div class="avviso esito" id="esito" role="status"></div>
+        <div class="avviso giallo" id="incompleta" hidden><b>Stima incompleta.</b> Il totale di alcol e il tasso sono sottostimati: quantità mancanti in <span id="incompleti"></span>.</div>
+        <div class="avviso giallo"><b>È solo una stima: non usarla per decidere se guidare.</b> Il tasso reale può essere più alto. Se hai bevuto, non guidare.</div>
+        <dl class="contatori">
+          <div><dt>Drink</dt><dd id="n-drink">0</dd></div>
+          <div><dt>Alcol (g)</dt><dd id="n-alcol">0,0</dd></div>
+          <div><dt>Acqua</dt><dd id="n-acqua">0</dd></div>
+          <div><dt>Bagno</dt><dd id="n-bagno">0</dd></div>
+        </dl>
+        <div class="avviso grigio" id="idratazione" hidden>Bevi almeno un bicchiere d'acqua per ogni drink, per evitare la disidratazione.</div>
+        <p class="nota">Formula di Widmark con valori medi, calcolata dall'ora di ogni drink. Non considera il cibo, perché il suo effetto non è prevedibile.</p>
+      </section>
+
+      <div class="dati">
+        <h2>Registra i consumi</h2>
+        <section class="pannello">
+          <div class="schede" role="tablist">
+            <button type="button" role="tab" id="scheda-bevanda" aria-controls="bevanda" aria-selected="true">Bevanda</button>
+            <button type="button" role="tab" id="scheda-cocktail" aria-controls="cocktail" aria-selected="false">Cocktail</button>
+            <button type="button" role="tab" id="scheda-cibo" aria-controls="cibo" aria-selected="false">Cibo</button>
+          </div>
+
+          <div role="tabpanel" id="bevanda" aria-labelledby="scheda-bevanda">
+            <fieldset>
+              <legend>Che cosa bevi?</legend>
+              <div class="scelte">
+            <label class="scelta"><input type="radio" name="tipo" value="birra" checked><svg><use href="#i-birra"/></svg>Birra</label>
+            <label class="scelta"><input type="radio" name="tipo" value="vino"><svg><use href="#i-vino"/></svg>Vino</label>
+            <label class="scelta"><input type="radio" name="tipo" value="superalcolico"><svg><use href="#i-superalcolico"/></svg>Superalcolico</label>
+            <label class="scelta"><input type="radio" name="tipo" value="personalizzato"><svg><use href="#i-personalizzato"/></svg>Personalizzato</label>
+              </div>
+            </fieldset>
+            <label class="campo" id="campo-nome" hidden>Nome del drink (facoltativo)
+              <input type="text" id="nome" maxlength="40" autocomplete="off">
+            </label>
+            <div class="affiancati">
+              <div class="campo"><label for="ml">Quantità (ml)</label><div class="passi" id="passi-ml"><input id="ml" inputmode="numeric" autocomplete="off"><button type="button" aria-label="Diminuisci la quantità">−</button><button type="button" aria-label="Aumenta la quantità">+</button></div></div>
+              <div class="campo"><label for="gradi">Gradazione (% vol)</label><div class="passi" id="passi-gradi"><input id="gradi" inputmode="decimal" autocomplete="off"><button type="button" aria-label="Diminuisci la gradazione">−</button><button type="button" aria-label="Aumenta la gradazione">+</button></div></div>
+            </div>
+            <div class="avviso rosso" id="errore-bevanda" role="alert" hidden></div>
+            <button type="button" class="primario" id="aggiungi-bevanda">Aggiungi bevanda</button>
+          </div>
+
+          <div role="tabpanel" id="cocktail" aria-labelledby="scheda-cocktail" hidden>
+            <div class="campo"><span id="et-cocktail">Cocktail</span><button type="button" class="tendina" id="scegli-cocktail" aria-labelledby="et-cocktail scegli-cocktail"></button></div>
+            <div class="avviso giallo" id="avviso-cocktail" hidden></div>
+            <button type="button" class="primario" id="aggiungi-cocktail">Aggiungi cocktail</button>
+          </div>
+
+          <div role="tabpanel" id="cibo" aria-labelledby="scheda-cibo" hidden>
+            <div class="campo"><span id="et-cibo">Cibo</span><button type="button" class="tendina" id="scegli-cibo" aria-labelledby="et-cibo scegli-cibo"></button></div>
+            <p class="nota">Il cibo resta nella cronologia, ma non abbassa il tasso stimato.</p>
+            <button type="button" class="primario" id="aggiungi-cibo">Aggiungi cibo</button>
+          </div>
+        </section>
+
+        <div id="sezione-drink" hidden>
+          <h2>I tuoi drink</h2>
+          <section class="pannello">
+            <p class="nota">Ogni drink prende l'ora in cui lo aggiungi. Se l'hai bevuto prima, correggila qui.</p>
+            <div class="avviso rosso" id="errore-ora" role="alert" hidden></div>
+            <ul class="voci" id="voci"></ul>
+          </section>
+        </div>
+
+        <h2>Acqua e bagno</h2>
+        <section class="pannello">
+          <div class="affiancati">
+            <button type="button" id="acqua"><svg><use href="#i-acqua"/></svg>Acqua</button>
+            <button type="button" id="bagno"><svg><use href="#i-bagno"/></svg>Bagno</button>
+          </div>
+          <p class="nota">Conta un bicchiere da 200 ml di acqua o di un'altra bevanda analcolica.</p>
+        </section>
+
+        <h2 id="profilo">Il tuo profilo</h2>
+        <section class="pannello">
+          <div class="affiancati">
+            <div class="campo"><label for="peso">Peso (kg)</label><div class="passi" id="passi-peso"><input id="peso" inputmode="numeric" autocomplete="off"><button type="button" aria-label="Diminuisci il peso">−</button><button type="button" aria-label="Aumenta il peso">+</button></div></div>
+            <label class="campo">Sesso<select id="sesso"><option>Maschio</option><option>Femmina</option></select></label>
+          </div>
+          <div class="avviso rosso" id="errore-peso" role="alert" hidden></div>
+          <fieldset>
+            <legend>Limite zero: quali ti riguardano?</legend>
+            <p class="nota">Per queste categorie la legge vieta di guidare dopo aver bevuto qualsiasi quantità di alcol.</p>
+            <div class="caselle" id="categorie"></div>
+          </fieldset>
+        </section>
+
+        <details class="cronologia">
+          <summary><svg><use href="#i-giu"/></svg>Cronologia</summary>
+          <p class="nota" id="cronologia-vuota">Qui trovi tutto quello che registri durante la serata.</p>
+          <ul id="cronologia"></ul>
+        </details>
+        <button type="button" id="azzera"><svg><use href="#i-cestino"/></svg>Azzera la serata</button>
+      </div>
+    </div>
+  </main>
+
+  <dialog id="ricerca" aria-labelledby="ricerca-titolo">
+    <div class="ricerca-alto">
+      <h2 id="ricerca-titolo"></h2>
+      <button type="button" id="ricerca-chiudi">Chiudi</button>
+      <input type="search" id="ricerca-testo" autocomplete="off" aria-labelledby="ricerca-titolo">
+    </div>
+    <ul id="ricerca-elenco"></ul>
+    <p class="nota" id="ricerca-nota" role="status"></p>
+  </dialog>
+
+  <script src="generati/dati.js"></script>
+  <script src="calcoli.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
