@@ -6,7 +6,7 @@
 # Se si cambia la chiave, chi ha già l'app deve disinstallarla prima di aggiornarla.
 set -euo pipefail
 cartella=$(cd "$(dirname "$0")" && pwd)
-strumenti=$(ls -d "$ANDROID_HOME"/build-tools/* | grep -v -- - | sort -V | tail -1)
+strumenti="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | grep -v -- - | sort -V | tail -1)"  # senza le versioni -rc
 lavoro=$(mktemp -d)
 trap 'rm -rf "$lavoro"' EXIT
 umask 077
