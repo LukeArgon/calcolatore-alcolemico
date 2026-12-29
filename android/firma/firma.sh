@@ -3,10 +3,11 @@
 #
 # La chiave privata arriva dal segreto GitHub ANDROID_SIGNING_KEY e non va mai nel
 # repository. certificato.pem invece è pubblico: è contenuto in ogni APK.
+# Senza il segreto usa una chiave temporanea: l'APK si installa, ma non si aggiorna.
 # Se si cambia la chiave, chi ha già l'app deve disinstallarla prima di aggiornarla.
 set -euo pipefail
 cartella=$(cd "$(dirname "$0")" && pwd)
-strumenti="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | grep -v -- - | sort -V | tail -1)"  # senza le versioni -rc
+strumenti="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | grep -E '^[0-9.]+$' | sort -V | tail -1)"  # senza le versioni -rc
 lavoro=$(mktemp -d)
 trap 'rm -rf "$lavoro"' EXIT
 umask 077
@@ -20,15 +21,15 @@ if [ -n "${ANDROID_SIGNING_KEY:-}" ]; then
     echo "::error::Il segreto ANDROID_SIGNING_KEY non contiene la chiave giusta: va incollato tutto il file, righe BEGIN ed END comprese."
     exit 1
   fi
-elif [ "${CHIAVE_DI_PROVA:-}" = "true" ]; then
-  echo "::notice::Segreto ANDROID_SIGNING_KEY assente: firma di prova, APK da non distribuire."
+  prova=false
+else
+  echo "::notice::Segreto ANDROID_SIGNING_KEY assente: firma di prova, diversa a ogni APK."
+  prova=true
   certificato="$lavoro/certificato.pem"
   openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 30 -subj "/CN=Prova" \
     -keyout "$lavoro/chiave.pem" -out "$certificato" 2>/dev/null
-else
-  echo "::error::Manca il segreto ANDROID_SIGNING_KEY: senza, l'APK non si può pubblicare."
-  exit 1
 fi
+[ -z "${GITHUB_OUTPUT:-}" ] || echo "prova=$prova" >> "$GITHUB_OUTPUT"
 
 openssl pkcs8 -topk8 -nocrypt -in "$lavoro/chiave.pem" -outform DER -out "$lavoro/chiave.pk8"
 "$strumenti/zipalign" -f -p 4 "$1" "$lavoro/allineato.apk"

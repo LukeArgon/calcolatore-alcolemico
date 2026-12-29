@@ -18,6 +18,8 @@ jobs:
     name: Crea e prova l'APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    outputs:
+      prova: ${{ steps.firma.outputs.prova }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -41,10 +43,9 @@ jobs:
         working-directory: android
         run: gradle --no-daemon :app:lintVitalRelease :app:assembleRelease -PnumeroVersione=${{ github.run_number }}
       - name: Firma
+        id: firma
         env:
           ANDROID_SIGNING_KEY: ${{ secrets.ANDROID_SIGNING_KEY }}
-          # Su main serve la chiave vera; nelle pull request l'APK serve solo per le prove
-          CHIAVE_DI_PROVA: ${{ github.event_name == 'pull_request' }}
         run: android/firma/firma.sh android/app/build/outputs/apk/release/app-release-unsigned.apk SafeNight.apk
 
       - name: Abilita l'accelerazione dell'emulatore
@@ -68,27 +69,35 @@ jobs:
           path: schermate
           if-no-files-found: ignore
       - uses: actions/upload-artifact@v7
-        if: github.event_name != 'pull_request'
         with:
           name: apk
           path: SafeNight.apk
 
+  # Da main con la chiave fissa esce una versione vera. Negli altri casi si sostituisce
+  # la release "prova", che non risulta mai come ultima versione.
   pubblica:
     name: Pubblica l'APK
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' || github.event.pull_request.head.repo.full_name == github.repository
     needs: apk
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSIONE: 1.0.${{ github.run_number }}
+      COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+      NOTE: App per Android 8 o successivo, funziona senza internet. È solo una stima, non usarla per decidere se guidare.
     steps:
       - uses: actions/download-artifact@v8
         with:
           name: apk
-      - name: Crea la release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSIONE: 1.0.${{ github.run_number }}
+      - name: Pubblica la versione
+        if: github.ref == 'refs/heads/main' && needs.apk.outputs.prova == 'false'
+        run: gh release create "v$VERSIONE" SafeNight.apk --target "$COMMIT" --latest --title "SafeNight $VERSIONE" --notes "$NOTE"
+      - name: Pubblica la prova
+        if: github.ref != 'refs/heads/main' || needs.apk.outputs.prova != 'false'
         run: |
-          gh release create "v$VERSIONE" SafeNight.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
-            --title "SafeNight $VERSIONE" \
-            --notes "App per Android 8 o successivo, funziona senza internet. Scarica **SafeNight.apk** e aprilo sul telefono. È solo una stima: non usarla per decidere se guidare."
+          if gh release view prova > /dev/null 2>&1; then gh release delete prova --cleanup-tag --yes; fi
+          gh release create prova SafeNight.apk --target "$COMMIT" --prerelease --title "SafeNight $VERSIONE (prova)" \
+            --notes "$NOTE Versione di prova: prima di installarne un'altra bisogna disinstallare questa."
